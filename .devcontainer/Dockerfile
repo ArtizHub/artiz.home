@@ -53,6 +53,7 @@ RUN { \
 	echo "xdebug.mode=debug"; \
 	echo "xdebug.start_with_request=yes"; \
 } >> /etc/php/8.4/apache2/conf.d/20-xdebug.ini
+RUN echo "xdebug.client_host=host.docker.internal" >> /etc/php/8.4/apache2/conf.d/20-xdebug.ini
 
 # Increase PHP memory limit to 512mb
 RUN sed -i 's/memory_limit = .*/memory_limit = 512M/' /etc/php/8.4/apache2/php.ini

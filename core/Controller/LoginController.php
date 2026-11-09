@@ -47,6 +47,7 @@ use OCP\Security\Bruteforce\IThrottler;
 use OCP\Security\ITrustedDomainHelper;
 use OCP\Server;
 use OCP\Util;
+use Psr\Log\LoggerInterface;
 
 class LoginController extends Controller {
 	public const string LOGIN_MSG_INVALIDPASSWORD = 'invalidpassword';
@@ -71,6 +72,7 @@ class LoginController extends Controller {
 		private readonly IL10N $l10n,
 		private readonly IAppManager $appManager,
 		private readonly AlternativeLoginService $alternativeLoginService,
+		private readonly LoggerInterface $logger,
 	) {
 		parent::__construct($appName, $request);
 	}
@@ -349,6 +351,7 @@ class LoginController extends Controller {
 		);
 		$result = $loginChain->process($data);
 		if (!$result->isSuccess()) {
+			$this->logger->debug('Interactive login failed', ['app' => 'core']);
 			return $this->createLoginFailedResponse(
 				$data->getUsername(),
 				$user,
@@ -356,7 +359,7 @@ class LoginController extends Controller {
 				$result->getErrorMessage()
 			);
 		}
-
+		$this->logger->debug('Interactive login succeeded', ['app' => 'core']);
 		$redirectUrl = $result->getRedirectUrl();
 		if ($redirectUrl !== null) {
 			return new RedirectResponse($redirectUrl);
