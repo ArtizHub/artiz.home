@@ -71,7 +71,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Python
-        uses: LizardByte/actions/actions/setup_python@39c468549cfb87ccb917e5e5342e18abc926dc48 # v2026.909.30231
+        uses: LizardByte/actions/actions/setup_python@0528b495e6af82b4d698ec6c907a9b1842622068 # v2026.1029.234422
         with:
           python-version: '2.7'
 
