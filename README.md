@@ -11,6 +11,14 @@
 
 **A safe home for all your data.**
 
+## artiz.home personal cloud
+
+This checkout can run as a small, single-host personal cloud using the source
+in this repository. The local setup runs the web application and PostgreSQL;
+Adminer and Mailhog are not part of this setup. See
+[PERSONAL_CLOUD.md](PERSONAL_CLOUD.md) for installation, backup, and update
+instructions.
+
 ![](https://raw.githubusercontent.com/nextcloud/screenshots/master/nextcloud-hub-25-files.png)
 
 ## Why is this so awesome? 🤩

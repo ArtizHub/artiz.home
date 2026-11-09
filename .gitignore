@@ -8,6 +8,7 @@
 /config/*.config.php
 /config/mimetype*.json
 /config/mount.php
+/.env.personal
 /apps/inc.php
 /assets
 /.htaccess

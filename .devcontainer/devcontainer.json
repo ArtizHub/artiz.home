@@ -1,13 +1,11 @@
 {
-	"name": "NextcloudServer",
+	"name": "artiz.home (development)",
 	"dockerComposeFile": "docker-compose.yml",
 	"service": "nextclouddev",
 	"postCreateCommand": ".devcontainer/setup.sh",
 	"postStartCommand": ".devcontainer/postStart.sh",
 	"forwardPorts": [
-		80,
-		8080,
-		8025
+		80
 	],
 	"customizations": {
 		"vscode": {

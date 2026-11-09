@@ -1,0 +1,35 @@
+#!/bin/sh
+set -eu
+
+cd /var/www/html
+
+if [ ! -f 3rdparty/autoload.php ]; then
+	echo "The 3rdparty submodule is missing. Run: git submodule update --init 3rdparty" >&2
+	exit 1
+fi
+
+mkdir -p config data
+if [ ! -f config/config.php ]; then
+	cp -a /usr/local/share/artiz-home/config/. config/
+	chown -R www-data:www-data config data
+
+	runuser -u www-data -- php occ maintenance:install \
+		--database=pgsql \
+		--database-host="${POSTGRES_HOST:-db}" \
+		--database-name="${POSTGRES_DB:?POSTGRES_DB is required}" \
+		--database-user="${POSTGRES_USER:?POSTGRES_USER is required}" \
+		--database-pass="${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}" \
+		--admin-user="${ARTIZ_ADMIN_USER:?ARTIZ_ADMIN_USER is required}" \
+		--admin-pass="${ARTIZ_ADMIN_PASSWORD:?ARTIZ_ADMIN_PASSWORD is required}"
+
+	runuser -u www-data -- php occ config:system:set trusted_domains 0 \
+		--value="${ARTIZ_HOME_TRUSTED_DOMAIN:-127.0.0.1:8080}"
+	runuser -u www-data -- php occ config:system:set overwrite.cli.url \
+		--value="${ARTIZ_HOME_URL:-http://127.0.0.1:8080}"
+	runuser -u www-data -- php occ theming:config name \
+		"${ARTIZ_HOME_NAME:-artiz.home}"
+	runuser -u www-data -- php occ theming:config productName \
+		"${ARTIZ_HOME_NAME:-artiz.home}"
+fi
+
+exec "$@"

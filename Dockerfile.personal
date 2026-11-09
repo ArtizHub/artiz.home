@@ -1,0 +1,34 @@
+FROM php:8.4-apache
+
+RUN apt-get update \
+	&& apt-get install -y --no-install-recommends \
+		libfreetype6-dev \
+		libicu-dev \
+		libjpeg62-turbo-dev \
+		libcurl4-openssl-dev \
+		libonig-dev \
+		libpng-dev \
+		libpq-dev \
+		libzip-dev \
+		libxml2-dev \
+	&& docker-php-ext-configure gd --with-freetype --with-jpeg \
+	&& docker-php-ext-install -j"$(nproc)" curl dom fileinfo gd intl mbstring opcache pdo_pgsql simplexml xml xmlreader xmlwriter zip \
+	&& pecl install apcu \
+	&& docker-php-ext-enable apcu \
+	&& a2enmod dir env headers mime rewrite \
+	&& apt-get clean \
+	&& rm -rf /var/lib/apt/lists/*
+
+WORKDIR /var/www/html
+
+COPY --chown=www-data:www-data . /var/www/html/
+COPY docker/personal/000-default.conf /etc/apache2/sites-available/000-default.conf
+COPY docker/personal/entrypoint.sh /usr/local/bin/artiz-home-entrypoint
+COPY docker/personal/cron-entrypoint.sh /usr/local/bin/artiz-home-cron-entrypoint
+
+RUN mkdir -p /usr/local/share/artiz-home/config /var/www/html/data \
+	&& cp -a /var/www/html/config/. /usr/local/share/artiz-home/config/ \
+	&& chmod +x /usr/local/bin/artiz-home-entrypoint /usr/local/bin/artiz-home-cron-entrypoint
+
+ENTRYPOINT ["/usr/local/bin/artiz-home-entrypoint"]
+CMD ["apache2-foreground"]

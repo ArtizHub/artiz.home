@@ -1,0 +1,15 @@
+.git
+.devcontainer
+.env
+.env.personal
+.idea
+.vscode
+node_modules
+**/node_modules
+tests
+**/tests
+data
+config/config.php
+config/*.config.php
+config/autoconfig.php
+*.log

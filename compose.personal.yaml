@@ -1,0 +1,66 @@
+services:
+  nextcloud-pg:
+    image: artiz-home:local
+    build:
+      context: .
+      dockerfile: Dockerfile.personal
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ARTIZ_ADMIN_PASSWORD: ${ARTIZ_ADMIN_PASSWORD:?Set ARTIZ_ADMIN_PASSWORD in .env.personal}
+      ARTIZ_ADMIN_USER: ${ARTIZ_ADMIN_USER:?Set ARTIZ_ADMIN_USER in .env.personal}
+      ARTIZ_HOME_NAME: ${ARTIZ_HOME_NAME:-artiz.home}
+      ARTIZ_HOME_TRUSTED_DOMAIN: ${ARTIZ_HOME_TRUSTED_DOMAIN:-127.0.0.1:8080}
+      ARTIZ_HOME_URL: ${ARTIZ_HOME_URL:-http://127.0.0.1:8080}
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env.personal}
+      POSTGRES_HOST: db
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.personal}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env.personal}
+    ports:
+      - "127.0.0.1:${ARTIZ_HOME_HTTP_PORT:-8080}:80"
+    volumes:
+      - artiz-home-config:/var/www/html/config
+      - artiz-home-data:/var/www/html/data
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env.personal}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.personal}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env.personal}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    volumes:
+      - artiz-home-db:/var/lib/postgresql/data
+
+  cron:
+    image: artiz-home:local
+    build:
+      context: .
+      dockerfile: Dockerfile.personal
+    restart: unless-stopped
+    depends_on:
+      - nextcloud-pg
+    entrypoint: ["/usr/local/bin/artiz-home-cron-entrypoint"]
+    user: www-data
+    volumes:
+      - artiz-home-config:/var/www/html/config
+      - artiz-home-data:/var/www/html/data
+
+networks:
+  default:
+    name: nextcloud-pg-net
+
+volumes:
+  artiz-home-config:
+    name: artiz-home-config
+  artiz-home-data:
+    name: artiz-home-data
+  artiz-home-db:
+    name: artiz-home-db
