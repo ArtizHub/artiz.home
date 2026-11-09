@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<!--
+ - SPDX-FileCopyrightText: 2026 ArtizHub contributors
+ - SPDX-License-Identifier: AGPL-3.0-or-later
+ -->
+<info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	  xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
+	<id>lab_results</id>
+	<name>Lab results</name>
+	<summary>Personal laboratory results</summary>
+	<description>Parse laboratory report PDFs, review parameter mappings, and view personal result charts.</description>
+	<version>1.0.0</version>
+	<licence>agpl</licence>
+	<author>ArtizHub contributors</author>
+	<namespace>LabResults</namespace>
+	<category>tools</category>
+	<navigations>
+		<navigation>
+			<name>Результаты анализов</name>
+			<route>lab_results.page.index</route>
+			<icon>lab.svg</icon>
+			<order>70</order>
+		</navigation>
+	</navigations>
+	<settings>
+		<personal>OCA\LabResults\Settings\Personal</personal>
+		<personal-section>OCA\LabResults\Settings\PersonalSection</personal-section>
+	</settings>
+	<dependencies>
+		<nextcloud min-version="36" max-version="36"/>
+	</dependencies>
+</info>

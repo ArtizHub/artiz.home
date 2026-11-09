@@ -8,6 +8,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      lab-parser:
+        condition: service_healthy
     environment:
       ARTIZ_ADMIN_PASSWORD: ${ARTIZ_ADMIN_PASSWORD:?Set ARTIZ_ADMIN_PASSWORD in .env.personal}
       ARTIZ_ADMIN_USER: ${ARTIZ_ADMIN_USER:?Set ARTIZ_ADMIN_USER in .env.personal}
@@ -18,6 +20,7 @@ services:
       POSTGRES_HOST: db
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.personal}
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env.personal}
+      ARTIZ_LAB_PARSER_URL: http://lab-parser:8000
     ports:
       - "127.0.0.1:${ARTIZ_HOME_HTTP_PORT:-8080}:80"
     volumes:
@@ -29,6 +32,24 @@ services:
         read_only: true
         bind:
           create_host_path: false
+      - type: bind
+        source: ./apps/lab_results
+        target: /var/www/html/apps/lab_results
+        read_only: true
+        bind:
+          create_host_path: false
+
+  lab-parser:
+    image: artiz-lab-parser:local
+    build:
+      context: ../artiz.lab
+      dockerfile: Dockerfile.worker
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
 
   db:
     image: postgres:16-alpine
@@ -61,6 +82,12 @@ services:
       - type: bind
         source: ../artiz.mail-importer
         target: /var/www/html/apps/mail_importer
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./apps/lab_results
+        target: /var/www/html/apps/lab_results
         read_only: true
         bind:
           create_host_path: false

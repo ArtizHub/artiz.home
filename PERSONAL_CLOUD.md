@@ -2,14 +2,15 @@
 
 This setup runs the source in this checkout as a personal Nextcloud-compatible
 cloud, with the adjacent `artiz.mail-importer` repository installed as the
-`mail_importer` app. It starts only the web application, PostgreSQL, and the
-background-job runner. Adminer and Mailhog are not included. The database,
-configuration, and user files live in separate Docker volumes.
+`mail_importer` app and the local `lab_results` app. It starts the web
+application, PostgreSQL, the background-job runner, and a private stateless
+PDF parser. Adminer and Mailhog are not included. The database, configuration,
+and user files live in separate Docker volumes.
 
 ## First start
 
 Requirements: Docker Desktop (or Docker Engine) with the Compose plugin, Git,
-`openssl`, and sibling checkouts of both `artiz.home` and `artiz.mail-importer`
+`openssl`, and sibling checkouts of both `artiz.home`, `artiz.mail-importer`, and `artiz.lab`
 inside the same `artiz.nodes` directory.
 
 1. Copy `.env.personal.example` to `.env.personal` and restrict its permissions:
@@ -39,14 +40,18 @@ reverse proxy, and update `ARTIZ_HOME_URL` and `ARTIZ_HOME_TRUSTED_DOMAIN`.
 The instance name and product name are set to `artiz.home`; technical
 references in the source and upstream documentation are intentionally kept.
 
-The importer is enabled automatically and its PHP IMAP extension is installed
-for both the web and cron runtimes. The instance is configured to run background
-jobs through the included five-minute cron worker. Open
-**Personal settings → Mail importer** to configure mailboxes. The stack creates
-the `nextcloud-pg-net` Docker network for the lab parser. A container on that
-network can reach the cloud at
-`http://nextcloud-pg`. Use a separate account and app password for the parser
-rather than the administrator credentials.
+The importer and laboratory results app are enabled automatically. The PHP
+IMAP extension is installed for both the web and cron runtimes. The instance
+is configured to run background jobs through the included five-minute cron
+worker. Open **Personal settings → Mail importer** to configure mailboxes.
+
+The **Результаты анализов** app is available to signed-in users from the
+Nextcloud app menu. Each person chooses a PDF folder in their own files;
+imports, extracted measurements, mappings, exclusions, and charts are stored
+separately per account. The parser service has no file mount or persistent
+volume; Nextcloud passes a PDF to it in memory only while parsing or rendering
+a source page. The standalone Streamlit app in `artiz.lab` remains available
+separately and is not required for this integration.
 
 ## Operations
 

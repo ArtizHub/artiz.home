@@ -11,6 +11,10 @@ if [ ! -f apps/mail_importer/appinfo/info.xml ]; then
 	echo "The mail importer checkout is missing. Place artiz.mail-importer next to artiz.home." >&2
 	exit 1
 fi
+if [ ! -f apps/lab_results/appinfo/info.xml ]; then
+	echo "The lab results app is missing from apps/lab_results." >&2
+	exit 1
+fi
 
 mkdir -p config data
 if [ ! -f config/config.php ]; then
@@ -39,6 +43,11 @@ fi
 if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'mail_importer:'; then
 	runuser -u www-data -- php occ app:enable mail_importer
 fi
+if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'lab_results:'; then
+	runuser -u www-data -- php occ app:enable lab_results
+fi
+runuser -u www-data -- php occ config:system:set artiz_lab_parser_url \
+	--value="${ARTIZ_LAB_PARSER_URL:-http://lab-parser:8000}"
 
 runuser -u www-data -- php occ background:cron
 touch config/.artiz-home-ready
