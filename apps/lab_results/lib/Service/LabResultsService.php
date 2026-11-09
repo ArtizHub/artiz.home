@@ -110,6 +110,9 @@ class LabResultsService {
 		$client = $this->clientService->newClient();
 		$response = $client->post($url, [
 			'body' => $content,
+			'nextcloud' => [
+				'allow_local_address' => true,
+			],
 			'headers' => [
 				'Content-Type' => 'application/pdf',
 				'X-File-Name' => rawurlencode($file->getName()),
@@ -386,6 +389,9 @@ class LabResultsService {
 		}
 		$response = $this->clientService->newClient()->post($url, [
 			'body' => $content,
+			'nextcloud' => [
+				'allow_local_address' => true,
+			],
 			'headers' => [
 				'Content-Type' => 'application/pdf',
 				'X-File-Name' => rawurlencode($file->getName()),

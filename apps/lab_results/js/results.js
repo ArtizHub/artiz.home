@@ -9,11 +9,18 @@
 	const content = document.getElementById('lab-results-content')
 	const status = document.getElementById('lab-results-status')
 	const preview = document.getElementById('lab-preview-modal')
+	const workspace = document.querySelector('.lab-results__workspace')
+	const sidebarToggle = document.querySelector('.lab-results__sidebar-toggle')
 	const API = OC.generateUrl('/apps/lab_results/api/v1')
+	const sidebarPreferenceKey = 'lab-results-sidebar-collapsed'
 	let state = null
 	let files = []
+	let fileFilter = 'all'
+	const selectedFileIds = new Set()
 	let currentView = 'files'
 	let previewUrl = null
+	let sidebarCollapsed = window.matchMedia('(max-width: 700px)').matches
+		|| localStorage.getItem(sidebarPreferenceKey) === 'true'
 
 	const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
 		'&': '&amp;',
@@ -60,20 +67,59 @@
 
 	const empty = (message) => `<p class="lab-results__empty">${escapeHtml(message)}</p>`
 
+	const getVisibleFiles = () => files.filter((file) => {
+		if (fileFilter === 'new') {
+			return !file.status
+		}
+		if (fileFilter === 'parsed') {
+			return Boolean(file.status)
+		}
+		return true
+	})
+
+	const updateSelectAllCheckbox = () => {
+		const selectAll = content.querySelector('[data-select-all-files]')
+		if (!(selectAll instanceof HTMLInputElement)) {
+			return
+		}
+		const visibleFiles = getVisibleFiles()
+		const selectedCount = visibleFiles.filter((file) => selectedFileIds.has(file.id)).length
+		selectAll.checked = visibleFiles.length > 0 && selectedCount === visibleFiles.length
+		selectAll.indeterminate = selectedCount > 0 && selectedCount < visibleFiles.length
+	}
+
 	const renderFiles = () => {
 		if (files.length === 0) {
 			return empty(`В папке «${state.sourceFolder || 'Все файлы'}» пока нет PDF-файлов.`)
 		}
+		const visibleFiles = getVisibleFiles()
+		const allVisibleSelected = visibleFiles.length > 0 && visibleFiles.every((file) => selectedFileIds.has(file.id))
 		return `
 			<div class="lab-results__actions">
 				<button type="button" class="primary" data-action="parse-selected">Запустить разбор выбранных</button>
 				<span class="lab-results__muted">Максимальный размер файла — 50 МБ.</span>
 			</div>
+			<div class="lab-results__file-controls">
+				<label class="lab-results__select-all">
+					<input type="checkbox" data-select-all-files ${allVisibleSelected ? 'checked' : ''} ${visibleFiles.length === 0 ? 'disabled' : ''}>
+					<span>Выбрать все ${visibleFiles.length === 0 ? '' : `(${visibleFiles.length})`}</span>
+				</label>
+				<label class="lab-results__filter">
+					<span>Показать</span>
+					<select data-file-filter aria-label="Фильтр PDF-файлов">
+						<option value="all" ${fileFilter === 'all' ? 'selected' : ''}>Все файлы (${files.length})</option>
+						<option value="new" ${fileFilter === 'new' ? 'selected' : ''}>Новые (${files.filter((file) => !file.status).length})</option>
+						<option value="parsed" ${fileFilter === 'parsed' ? 'selected' : ''}>Разобранные (${files.filter((file) => Boolean(file.status)).length})</option>
+					</select>
+				</label>
+			</div>
 			<div class="lab-results__file-list">
-				${files.map((file) => `
+				${visibleFiles.length === 0
+		? empty(fileFilter === 'new' ? 'Новых PDF-файлов нет.' : 'Разобранных PDF-файлов нет.')
+		: visibleFiles.map((file) => `
 					<div class="lab-results__file">
 						<label class="lab-results__file-details">
-							<input type="checkbox" data-file-id="${file.id}">
+							<input type="checkbox" data-file-id="${file.id}" ${selectedFileIds.has(file.id) ? 'checked' : ''}>
 							<span class="lab-results__file-name">${escapeHtml(file.name)}</span>
 							<span class="lab-results__muted">${(file.size / 1024 / 1024).toFixed(2)} МБ</span>
 						</label>
@@ -108,7 +154,7 @@
 							<option value="">Выберите показатель</option>${options}
 						</select>
 						<span class="lab-results__muted">или</span>
-						<input type="text" maxlength="128" placeholder="Название нового показателя" aria-label="Название показателя">
+						<input type="text" maxlength="128" value="${escapeHtml(item.rawName)}" placeholder="Название нового показателя" aria-label="Название показателя">
 						<button type="button" class="primary" data-action="save-alias"
 							data-normalized="${escapeHtml(item.normalizedName)}" data-original="${escapeHtml(item.rawName)}">Сопоставить</button>
 						<button type="button" class="secondary" data-action="exclude"
@@ -225,29 +271,31 @@
 		content.append(tables)
 	}
 
-	const renderSettings = () => `
-		<section class="lab-results__setting">
-			<div>
-				<h2>Папка с лабораторными PDF</h2>
-				<p class="lab-results__muted">Путь относительно корня ваших файлов. По умолчанию используется папка «Лабораторные анализы».</p>
-			</div>
-			<div class="lab-results__setting-controls">
-				<input id="lab-source-folder" type="text" maxlength="1024" value="${escapeHtml(state.sourceFolder)}" aria-label="Путь к папке с PDF">
-				<button type="button" class="primary" data-action="save-folder">Сохранить</button>
-			</div>
-		</section>`
-
 	const render = () => {
-		document.querySelectorAll('.lab-results__tab').forEach((tab) => tab.classList.toggle('is-active', tab.dataset.view === currentView))
+		document.querySelectorAll('.lab-results__navigation-item').forEach((item) => {
+			const selected = item.dataset.view === currentView
+			item.classList.toggle('is-active', selected)
+			if (selected) {
+				item.setAttribute('aria-current', 'page')
+			} else {
+				item.removeAttribute('aria-current')
+			}
+		})
 		if (currentView === 'files') {
 			content.innerHTML = renderFiles()
+			updateSelectAllCheckbox()
 		} else if (currentView === 'review') {
 			content.innerHTML = renderReview()
-		} else if (currentView === 'settings') {
-			content.innerHTML = renderSettings()
 		} else {
 			void renderCharts().catch((error) => showStatus(error.message, true))
 		}
+	}
+
+	const updateSidebar = () => {
+		workspace.classList.toggle('sidebar-collapsed', sidebarCollapsed)
+		sidebarToggle.setAttribute('aria-expanded', String(!sidebarCollapsed))
+		sidebarToggle.setAttribute('aria-label', sidebarCollapsed ? 'Показать меню' : 'Скрыть меню')
+		sidebarToggle.title = sidebarCollapsed ? 'Показать меню' : 'Скрыть меню'
 	}
 
 	const openPreview = async (fileId, page) => {
@@ -266,12 +314,24 @@
 		preview.showModal()
 	}
 
-	document.querySelectorAll('.lab-results__tab').forEach((tab) => {
-		tab.addEventListener('click', () => {
-			currentView = tab.dataset.view
+	document.querySelectorAll('.lab-results__navigation-item').forEach((item) => {
+		item.addEventListener('click', () => {
+			currentView = item.dataset.view
 			render()
+			if (window.matchMedia('(max-width: 700px)').matches) {
+				sidebarCollapsed = true
+				localStorage.setItem(sidebarPreferenceKey, 'true')
+				updateSidebar()
+			}
 		})
 	})
+
+	sidebarToggle.addEventListener('click', () => {
+		sidebarCollapsed = !sidebarCollapsed
+		localStorage.setItem(sidebarPreferenceKey, String(sidebarCollapsed))
+		updateSidebar()
+	})
+	updateSidebar()
 
 	content.addEventListener('click', async (event) => {
 		const previewButton = event.target.closest('[data-preview-file]')
@@ -290,7 +350,7 @@
 		try {
 			const action = button.dataset.action
 			if (action === 'parse-selected') {
-				const selected = [...content.querySelectorAll('[data-file-id]:checked')].map((input) => Number(input.dataset.fileId))
+				const selected = [...selectedFileIds]
 				if (selected.length === 0) {
 					showStatus('Выберите один или несколько PDF-файлов.')
 					return
@@ -298,6 +358,7 @@
 				for (let index = 0; index < selected.length; index++) {
 					showStatus(`Разбираем файл ${index + 1} из ${selected.length}…`)
 					await request('/parse', { method: 'POST', body: { fileId: selected[index] } })
+					selectedFileIds.delete(selected[index])
 				}
 				showStatus(`Обработано файлов: ${selected.length}.`)
 				await refresh()
@@ -305,7 +366,7 @@
 				const card = button.closest('.lab-results__review-card')
 				const selectedMetric = card.querySelector('select').value
 				const newMetric = card.querySelector('input').value.trim()
-				const metricName = newMetric || selectedMetric
+				const metricName = selectedMetric || newMetric
 				if (!metricName) {
 					throw new Error('Выберите существующий показатель или укажите название нового.')
 				}
@@ -330,14 +391,38 @@
 				await request(`/exclusions/${encodeURIComponent(button.dataset.normalized)}`, { method: 'DELETE' })
 				showStatus('Название возвращено в очередь.')
 				await refresh()
-			} else if (action === 'save-folder') {
-				const sourceFolder = content.querySelector('#lab-source-folder').value
-				await request('/source-folder', { method: 'PUT', body: { sourceFolder } })
-				showStatus('Папка сохранена.')
-				await refresh()
 			}
 		} catch (error) {
 			showStatus(error.message, true)
+		}
+	})
+
+	content.addEventListener('change', (event) => {
+		if (!(event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)) {
+			return
+		}
+		if (event.target.matches('[data-file-filter]')) {
+			fileFilter = event.target.value
+			content.innerHTML = renderFiles()
+			updateSelectAllCheckbox()
+		} else if (event.target.matches('[data-select-all-files]')) {
+			for (const file of getVisibleFiles()) {
+				if (event.target.checked) {
+					selectedFileIds.add(file.id)
+				} else {
+					selectedFileIds.delete(file.id)
+				}
+			}
+			content.innerHTML = renderFiles()
+			updateSelectAllCheckbox()
+		} else if (event.target.matches('[data-file-id]')) {
+			const fileId = Number(event.target.dataset.fileId)
+			if (event.target.checked) {
+				selectedFileIds.add(fileId)
+			} else {
+				selectedFileIds.delete(fileId)
+			}
+			updateSelectAllCheckbox()
 		}
 	})
 
