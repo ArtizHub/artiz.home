@@ -73,8 +73,11 @@ class ApiController extends Controller {
 	}
 
 	#[NoAdminRequired]
-	public function removeExclusion(string $normalizedName): DataResponse {
-		return $this->respond(fn (string $userId): array => $this->service->removeExclusion($userId, $normalizedName));
+	public function removeExclusion(): DataResponse {
+		return $this->respond(fn (string $userId): array => $this->service->removeExclusion(
+			$userId,
+			(string)$this->request->getParam('normalizedName', ''),
+		));
 	}
 
 	#[NoAdminRequired]

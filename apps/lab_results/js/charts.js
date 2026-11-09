@@ -162,15 +162,19 @@
 					</div>
 				</section>`
 		}).join('')
-		const exclusions = state.excluded.length === 0 ? '' : `
-			<h2>Исключённые названия</h2>
-			${state.excluded.map((item) => `
-				<div class="lab-results__file">
-					<span>${escapeHtml(item.originalName)}</span>
-					<button type="button" class="secondary" data-action="restore-exclusion"
-						data-normalized="${escapeHtml(item.normalizedName)}">Вернуть в очередь</button>
-				</div>`).join('')}`
-		return `${cards || empty('Новых названий для сопоставления нет.')}${exclusions}`
+		const exclusions = `
+			<details class="lab-results__exclusions" ${state.unmapped.length === 0 && state.excluded.length > 0 ? 'open' : ''}>
+				<summary>Исключённые названия (${state.excluded.length})</summary>
+				${state.excluded.length === 0
+		? empty('Исключённых названий нет.')
+		: state.excluded.map((item) => `
+					<div class="lab-results__file">
+						<span class="lab-results__excluded-name">${escapeHtml(item.originalName)}</span>
+						<button type="button" class="secondary" data-action="restore-exclusion"
+							data-normalized="${escapeHtml(item.normalizedName)}">Вернуть в очередь</button>
+					</div>`).join('')}
+			</details>`
+		return `${exclusions}${cards || empty('Новых названий для сопоставления нет.')}`
 	}
 
 	const svgElement = (name, attributes = {}) => {
@@ -184,8 +188,8 @@
 	const buildChartSvg = (metric, series) => {
 		const points = series.results.filter((item) => Number.isFinite(item.value))
 		const width = 900
-		const height = 220
-		const margin = { top: 16, right: 24, bottom: 42, left: 52 }
+		const height = 280
+		const margin = { top: 20, right: 24, bottom: 48, left: 76 }
 		const values = points.map((point) => point.value)
 		const minimum = Math.min(...values)
 		const maximum = Math.max(...values)
@@ -196,7 +200,38 @@
 		const y = (value) => margin.top + (high - value) * (height - margin.top - margin.bottom) / (high - low)
 		const path = points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${x(index)} ${y(point.value)}`).join(' ')
 		const svg = svgElement('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': `${metric.name}, ${series.unit}` })
+		const gridLines = 5
+		for (let index = 0; index <= gridLines; index++) {
+			const value = high - (high - low) * index / gridLines
+			const position = y(value)
+			svg.append(svgElement('line', {
+				x1: margin.left,
+				y1: position,
+				x2: width - margin.right,
+				y2: position,
+				class: 'lab-results__chart-grid',
+			}))
+			const label = svgElement('text', {
+				x: margin.left - 10,
+				y: position + 4,
+				'text-anchor': 'end',
+				class: 'lab-results__chart-axis-label',
+			})
+			label.textContent = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 4 }).format(value)
+			svg.append(label)
+		}
+		const yAxisLabel = svgElement('text', {
+			x: 18,
+			y: height / 2,
+			'text-anchor': 'middle',
+			class: 'lab-results__chart-axis-title',
+			transform: `rotate(-90 18 ${height / 2})`,
+		})
+		yAxisLabel.textContent = series.unit
+		svg.append(yAxisLabel)
 		svg.append(svgElement('path', { d: path, class: 'lab-results__chart-line' }))
+		const tickCount = Math.min(points.length, 6)
+		const tickIndexes = new Set(Array.from({ length: tickCount }, (_, tick) => Math.round(tick * (points.length - 1) / Math.max(tickCount - 1, 1))))
 		points.forEach((point, index) => {
 			const circle = svgElement('circle', {
 				cx: x(index),
@@ -204,12 +239,19 @@
 				r: 5,
 				class: 'lab-results__chart-dot',
 				tabindex: 0,
+				role: 'button',
+				'aria-label': `Открыть источник: ${point.date || 'дата не указана'}, ${point.valueRaw} ${series.unit}`,
+				'data-preview-file': point.fileId,
+				'data-preview-page': point.page,
 			})
 			const tooltip = svgElement('title')
 			tooltip.textContent = `${point.date || 'Дата не указана'}: ${point.valueRaw} ${series.unit}`
 			circle.append(tooltip)
 			svg.append(circle)
-			const label = svgElement('text', { x: x(index), y: height - 12, 'text-anchor': 'middle', fill: 'currentColor', 'font-size': 12 })
+			if (!tickIndexes.has(index)) {
+				return
+			}
+			const label = svgElement('text', { x: x(index), y: height - 12, 'text-anchor': 'middle', class: 'lab-results__chart-axis-label' })
 			label.textContent = point.date || '—'
 			svg.append(label)
 		})
@@ -250,25 +292,6 @@
 				}
 			}
 		}
-		const tables = document.createElement('div')
-		tables.innerHTML = charts.map(({ chart }) => chart.units.map((series) => `
-			<section class="lab-results__table-wrap">
-				<h3>${escapeHtml(chart.name)} · ${escapeHtml(series.unit)}</h3>
-				<table class="lab-results__table">
-					<thead><tr><th>Дата</th><th>Значение</th><th>Референс</th><th>Исходный PDF</th></tr></thead>
-					<tbody>${series.results.map((item) => `
-						<tr>
-							<td>${escapeHtml(item.date || '—')}</td>
-							<td>${escapeHtml(item.valueRaw)} ${escapeHtml(series.unit)}</td>
-							<td>${escapeHtml(item.referenceRange || '—')}</td>
-							<td><button type="button" class="secondary lab-results__source-button"
-								data-preview-file="${item.fileId}" data-preview-page="${item.page}">
-								${escapeHtml(item.fileName)}, стр. ${item.page}
-							</button></td>
-						</tr>`).join('')}</tbody>
-				</table>
-			</section>`).join('')).join('')
-		content.append(tables)
 	}
 
 	const render = () => {
@@ -334,7 +357,9 @@
 	updateSidebar()
 
 	content.addEventListener('click', async (event) => {
-		const previewButton = event.target.closest('[data-preview-file]')
+		const previewButton = event.target instanceof Element
+			? event.target.closest('[data-preview-file]')
+			: null
 		if (previewButton) {
 			try {
 				await openPreview(previewButton.dataset.previewFile, previewButton.dataset.previewPage)
@@ -388,10 +413,24 @@
 				showStatus('Название исключено из очереди.')
 				await refresh()
 			} else if (action === 'restore-exclusion') {
-				await request(`/exclusions/${encodeURIComponent(button.dataset.normalized)}`, { method: 'DELETE' })
+				await request('/exclusions', { method: 'DELETE', body: { normalizedName: button.dataset.normalized } })
 				showStatus('Название возвращено в очередь.')
 				await refresh()
 			}
+		} catch (error) {
+			showStatus(error.message, true)
+		}
+	})
+
+	content.addEventListener('keydown', async (event) => {
+		if (!(event.target instanceof SVGElement)
+			|| !event.target.matches('.lab-results__chart-dot')
+			|| !['Enter', ' '].includes(event.key)) {
+			return
+		}
+		event.preventDefault()
+		try {
+			await openPreview(event.target.dataset.previewFile, event.target.dataset.previewPage)
 		} catch (error) {
 			showStatus(error.message, true)
 		}

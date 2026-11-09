@@ -201,6 +201,28 @@
 	margin-top: 0.5rem;
 }
 
+.lab-results__exclusions {
+	background: color-mix(in srgb, var(--color-main-background) 90%, var(--color-main-text));
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large);
+	margin-top: 1rem;
+	padding: 1rem;
+}
+
+.lab-results__exclusions summary {
+	cursor: pointer;
+	font-weight: 600;
+}
+
+.lab-results__exclusions[open] summary {
+	margin-bottom: 1rem;
+}
+
+.lab-results__excluded-name {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
 .lab-results__source-button {
 	margin: 0.25rem 0.5rem 0 0;
 }
@@ -226,6 +248,29 @@
 
 .lab-results__chart-dot {
 	fill: var(--color-primary-element);
+	cursor: pointer;
+}
+
+.lab-results__chart-dot:focus {
+	outline: none;
+	stroke: var(--color-main-text);
+	stroke-width: 2;
+}
+
+.lab-results__chart-grid {
+	stroke: var(--color-border);
+	stroke-dasharray: 3 4;
+	stroke-width: 1;
+}
+
+.lab-results__chart-axis-label,
+.lab-results__chart-axis-title {
+	fill: var(--color-text-maxcontrast);
+	font-size: 12px;
+}
+
+.lab-results__chart-axis-title {
+	font-size: 13px;
 }
 
 .lab-results__table-wrap {

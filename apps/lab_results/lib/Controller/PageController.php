@@ -24,8 +24,8 @@ class PageController extends Controller {
 	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	public function index(): TemplateResponse {
-		Util::addStyle('lab_results', 'workspace');
-		Util::addScript('lab_results', 'results');
+		Util::addStyle('lab_results', 'charts');
+		Util::addScript('lab_results', 'charts');
 		return new TemplateResponse('lab_results', 'main');
 	}
 }

@@ -235,7 +235,7 @@ class LabResultsService {
 		$normalizedName = trim($normalizedName);
 		$originalName = trim($originalName);
 		$metricName = trim($metricName);
-		if ($normalizedName === '' || strlen($normalizedName) > 255 || $originalName === '' || mb_strlen($originalName) > 255 || $metricName === '' || mb_strlen($metricName) > 128) {
+		if ($normalizedName === '' || mb_strlen($normalizedName) > 255 || $originalName === '' || mb_strlen($originalName) > 255 || $metricName === '' || mb_strlen($metricName) > 128) {
 			throw new RuntimeException('A valid parameter name and chart label are required.');
 		}
 		if (!$this->hasMeasurement($userId, $normalizedName)) {
@@ -295,7 +295,7 @@ class LabResultsService {
 	public function saveExclusion(string $userId, string $normalizedName, string $originalName): array {
 		$normalizedName = trim($normalizedName);
 		$originalName = trim($originalName);
-		if ($normalizedName === '' || strlen($normalizedName) > 255 || $originalName === '' || mb_strlen($originalName) > 255) {
+		if ($normalizedName === '' || mb_strlen($normalizedName) > 255 || $originalName === '' || mb_strlen($originalName) > 255) {
 			throw new RuntimeException('A valid parameter name is required.');
 		}
 		if (!$this->hasMeasurement($userId, $normalizedName)) {
