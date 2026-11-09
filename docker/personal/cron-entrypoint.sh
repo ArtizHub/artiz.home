@@ -3,11 +3,7 @@ set -eu
 
 cd /var/www/html
 
-until [ -f config/config.php ]; do
-	sleep 5
-done
-
-until php occ status | grep -q 'installed: true'; do
+until [ -f config/.artiz-home-ready ]; do
 	sleep 5
 done
 

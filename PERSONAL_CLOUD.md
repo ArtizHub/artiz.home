@@ -1,14 +1,16 @@
 # artiz.home personal cloud
 
 This setup runs the source in this checkout as a personal Nextcloud-compatible
-cloud. It starts only the web application, PostgreSQL, and the background-job
-runner. Adminer and Mailhog are not included. The database, configuration, and
-user files live in separate Docker volumes.
+cloud, with the adjacent `artiz.mail-importer` repository installed as the
+`mail_importer` app. It starts only the web application, PostgreSQL, and the
+background-job runner. Adminer and Mailhog are not included. The database,
+configuration, and user files live in separate Docker volumes.
 
 ## First start
 
 Requirements: Docker Desktop (or Docker Engine) with the Compose plugin, Git,
-and `openssl`.
+`openssl`, and sibling checkouts of both `artiz.home` and `artiz.mail-importer`
+inside the same `artiz.nodes` directory.
 
 1. Copy `.env.personal.example` to `.env.personal` and restrict its permissions:
 
@@ -37,10 +39,14 @@ reverse proxy, and update `ARTIZ_HOME_URL` and `ARTIZ_HOME_TRUSTED_DOMAIN`.
 The instance name and product name are set to `artiz.home`; technical
 references in the source and upstream documentation are intentionally kept.
 
-The stack creates the `nextcloud-pg-net` Docker network for the lab parser. A
-container on that network can reach Nextcloud at `http://nextcloud-pg`. Use a
-separate Nextcloud account and app password for the parser rather than the
-administrator credentials.
+The importer is enabled automatically and its PHP IMAP extension is installed
+for both the web and cron runtimes. The instance is configured to run background
+jobs through the included five-minute cron worker. Open
+**Personal settings → Mail importer** to configure mailboxes. The stack creates
+the `nextcloud-pg-net` Docker network for the lab parser. A container on that
+network can reach the cloud at
+`http://nextcloud-pg`. Use a separate account and app password for the parser
+rather than the administrator credentials.
 
 ## Operations
 

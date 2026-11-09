@@ -7,6 +7,10 @@ if [ ! -f 3rdparty/autoload.php ]; then
 	echo "The 3rdparty submodule is missing. Run: git submodule update --init 3rdparty" >&2
 	exit 1
 fi
+if [ ! -f apps/mail_importer/appinfo/info.xml ]; then
+	echo "The mail importer checkout is missing. Place artiz.mail-importer next to artiz.home." >&2
+	exit 1
+fi
 
 mkdir -p config data
 if [ ! -f config/config.php ]; then
@@ -31,5 +35,12 @@ if [ ! -f config/config.php ]; then
 	runuser -u www-data -- php occ theming:config productName \
 		"${ARTIZ_HOME_NAME:-artiz.home}"
 fi
+
+if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'mail_importer:'; then
+	runuser -u www-data -- php occ app:enable mail_importer
+fi
+
+runuser -u www-data -- php occ background:cron
+touch config/.artiz-home-ready
 
 exec "$@"

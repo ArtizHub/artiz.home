@@ -9,7 +9,7 @@ usage() {
 	cat <<'EOF'
 Usage: ./artiz-home.sh <up|stop|down|logs|status>
 
-  up      Build and start artiz.home and PostgreSQL
+  up      Build and start artiz.home, the mail importer, and PostgreSQL
   stop    Stop containers and keep all data
   down    Remove containers and keep all data
   logs    Follow service logs
@@ -44,10 +44,15 @@ if [[ "$1" == "up" ]] && [[ ! -f "$ROOT/3rdparty/autoload.php" ]]; then
 	git -C "$ROOT" submodule update --init 3rdparty
 fi
 
+if [[ "$1" == "up" ]] && [[ ! -f "$ROOT/../artiz.mail-importer/appinfo/info.xml" ]]; then
+	echo "The mail importer checkout is missing. Place artiz.mail-importer next to artiz.home." >&2
+	exit 1
+fi
+
 case "$1" in
 	up)
 		docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up --detach --build
-		printf 'artiz.home is available at %s\n' "$(grep '^ARTIZ_HOME_URL=' "$ENV_FILE" | cut -d= -f2-)"
+		printf 'artiz.home and the mail importer are available at %s\n' "$(grep '^ARTIZ_HOME_URL=' "$ENV_FILE" | cut -d= -f2-)"
 		;;
 	stop)
 		docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" stop

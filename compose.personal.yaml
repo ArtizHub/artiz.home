@@ -23,6 +23,12 @@ services:
     volumes:
       - artiz-home-config:/var/www/html/config
       - artiz-home-data:/var/www/html/data
+      - type: bind
+        source: ../artiz.mail-importer
+        target: /var/www/html/apps/mail_importer
+        read_only: true
+        bind:
+          create_host_path: false
 
   db:
     image: postgres:16-alpine
@@ -52,6 +58,12 @@ services:
     volumes:
       - artiz-home-config:/var/www/html/config
       - artiz-home-data:/var/www/html/data
+      - type: bind
+        source: ../artiz.mail-importer
+        target: /var/www/html/apps/mail_importer
+        read_only: true
+        bind:
+          create_host_path: false
 
 networks:
   default:

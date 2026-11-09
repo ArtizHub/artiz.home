@@ -15,7 +15,8 @@
 
 This checkout can run as a small, single-host personal cloud using the source
 in this repository. The local setup runs the web application and PostgreSQL;
-Adminer and Mailhog are not part of this setup. See
+the adjacent `artiz.mail-importer` checkout is installed as an app. Adminer and
+Mailhog are not part of this setup. See
 [PERSONAL_CLOUD.md](PERSONAL_CLOUD.md) for installation, backup, and update
 instructions.
 
