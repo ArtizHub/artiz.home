@@ -41,6 +41,21 @@ reverse proxy, and update `ARTIZ_HOME_URL` and `ARTIZ_HOME_TRUSTED_DOMAIN`.
 The instance name and product name are set to `artiz.home`; technical
 references in the source and upstream documentation are intentionally kept.
 
+### Deploy on a trusted local network
+
+Set different random passwords of at least 32 characters for the administrator
+and database in `.env.personal` before exposing the service. Then run
+`./artiz-home.sh up-lan` to detect the server's LAN IPv4 address and publish
+the application on port 80, bound only to that address. You can pass the address explicitly with
+`./artiz-home.sh up-lan 192.168.1.20`. Reserve that address in the router's DHCP
+settings, then add a local DNS A record `artiz.home` pointing to it. If the
+router does not support local DNS records, add the same mapping to each client
+device's hosts file. After DNS resolves, open <http://artiz.home>.
+
+The LAN mode binds port 80 to the selected LAN interface and uses unencrypted HTTP.
+Use it only on a trusted private network; do not expose it directly to the
+Internet. Port 80 must not already be in use on the server.
+
 The importer, laboratory results, Photos, Admin Cockpit, and Registration apps
 are enabled automatically. Admin Cockpit and Registration currently declare
 compatibility only through Nextcloud 35, so startup forces them on this
@@ -50,6 +65,12 @@ administration settings before relying on sign-up. The PHP IMAP extension is
 installed for both the web and cron runtimes. The instance is configured to run
 background jobs through the included five-minute cron worker. Open
 **Personal settings → Mail importer** to configure mailboxes.
+
+The personal image omits Dashboard, Weather Status, File reminders, User status,
+Contacts interaction, System tags, Webhook listeners, Federation, and Share by
+mail. Startup also disables them in the instance configuration. The app store is
+disabled and its Apps navigation entry is hidden; mandatory core components
+remain in the image.
 
 The **Результаты анализов** app is available to signed-in users from the
 Nextcloud app menu. Each person chooses a PDF folder in their own files;

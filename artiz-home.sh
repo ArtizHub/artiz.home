@@ -7,9 +7,11 @@ COMPOSE_FILE="$ROOT/compose.personal.yaml"
 
 usage() {
 	cat <<'EOF'
-Usage: ./artiz-home.sh <up|stop|down|logs|status>
+Usage: ./artiz-home.sh <up|up-lan|stop|down|logs|status> [LAN_IP]
 
   up      Build and start artiz.home, the mail importer, and PostgreSQL
+  up-lan  Publish artiz.home on LAN at http://artiz.home:80
+          Optional LAN_IP overrides automatic IP detection
   stop    Stop containers and keep all data
   down    Remove containers and keep all data
   logs    Follow service logs
@@ -17,7 +19,7 @@ Usage: ./artiz-home.sh <up|stop|down|logs|status>
 EOF
 }
 
-if [[ $# -ne 1 ]]; then
+if [[ $# -lt 1 || $# -gt 2 || ( $# -eq 2 && "$1" != "up-lan" ) ]]; then
 	usage >&2
 	exit 2
 fi
@@ -54,10 +56,110 @@ if [[ "$1" == "up" ]] && [[ ! -f "$ROOT/../artiz.mail-importer/appinfo/info.xml"
 	exit 1
 fi
 
+validate_ipv4() {
+	local ip="$1"
+	local octet
+	local -a octets
+
+	[[ "$ip" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || return 1
+	IFS=. read -r -a octets <<< "$ip"
+	for octet in "${octets[@]}"; do
+		((10#$octet <= 255)) || return 1
+	done
+}
+
+detect_lan_ip() {
+	local interface
+	local ip
+
+	if command -v ipconfig >/dev/null 2>&1; then
+		for interface in en0 en1; do
+			ip="$(ipconfig getifaddr "$interface" 2>/dev/null || true)"
+			if [[ -n "$ip" ]] && validate_ipv4 "$ip"; then
+				printf '%s\n' "$ip"
+				return
+			fi
+		done
+	fi
+
+	if command -v ip >/dev/null 2>&1; then
+		ip="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i <= NF; i++) if ($i == "src") {print $(i + 1); exit}}')"
+	elif command -v hostname >/dev/null 2>&1; then
+		ip="$(hostname -I 2>/dev/null | awk '{print $1}')"
+	else
+		ip=""
+	fi
+
+	if [[ -n "$ip" ]] && validate_ipv4 "$ip"; then
+		printf '%s\n' "$ip"
+		return
+	fi
+
+	echo "Could not detect the LAN IPv4 address. Pass it explicitly: ./artiz-home.sh up-lan <LAN_IP>" >&2
+	return 1
+}
+
+check_lan_credentials() {
+	local admin_password
+	local database_password
+
+	admin_password="$(awk -F= '$1 == "ARTIZ_ADMIN_PASSWORD" { print substr($0, index($0, "=") + 1); exit }' "$ENV_FILE")"
+	database_password="$(awk -F= '$1 == "POSTGRES_PASSWORD" { print substr($0, index($0, "=") + 1); exit }' "$ENV_FILE")"
+
+	if (( ${#admin_password} < 32 || ${#database_password} < 32 )) || [[ "$admin_password" == "$database_password" ]]; then
+		echo "LAN deployment requires different admin and database passwords, each at least 32 characters." >&2
+		echo "Generate strong values with: openssl rand -hex 32" >&2
+		return 1
+	fi
+}
+
 case "$1" in
 	up)
 		docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up --detach --build
 		printf 'artiz.home and the mail importer are available at %s\n' "$(grep '^ARTIZ_HOME_URL=' "$ENV_FILE" | cut -d= -f2-)"
+		;;
+	up-lan)
+		lan_ip="${2:-$(detect_lan_ip)}"
+		if ! validate_ipv4 "$lan_ip"; then
+			echo "Invalid LAN IPv4 address: $lan_ip" >&2
+			exit 2
+		fi
+		check_lan_credentials
+
+		export ARTIZ_HOME_BIND_ADDRESS="$lan_ip"
+		export ARTIZ_HOME_HTTP_PORT=80
+		export ARTIZ_HOME_TRUSTED_DOMAIN=artiz.home
+		export ARTIZ_HOME_URL=http://artiz.home
+
+		docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up --detach --build
+
+		for attempt in {1..60}; do
+			if docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T nextcloud-pg \
+				test -f /var/www/html/config/.artiz-home-ready; then
+				break
+			fi
+			if [[ "$attempt" -eq 60 ]]; then
+				echo "artiz.home did not finish starting; inspect logs with ./artiz-home.sh logs." >&2
+				exit 1
+			fi
+			sleep 2
+		done
+
+		trusted_domains="$(docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T -u www-data nextcloud-pg \
+			php occ config:system:get trusted_domains --output=json)"
+		domain_index="$(printf '%s' "$trusted_domains" | docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T nextcloud-pg \
+			php -r '$domains = json_decode(stream_get_contents(STDIN), true, 512, JSON_THROW_ON_ERROR); foreach ($domains as $index => $domain) { if ($domain === "artiz.home") { echo "existing"; exit; } } $index = 0; while (array_key_exists($index, $domains)) { $index++; } echo $index;')"
+		if [[ "$domain_index" != "existing" ]]; then
+			docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T -u www-data nextcloud-pg \
+				php occ config:system:set trusted_domains "$domain_index" --value=artiz.home
+		fi
+		docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T -u www-data nextcloud-pg \
+			php occ config:system:set overwrite.cli.url --value=http://artiz.home
+
+		printf 'artiz.home is available on this host at http://%s/ and http://artiz.home/\n' "$lan_ip"
+		printf 'Configure your router local DNS: artiz.home -> %s (reserve this IP in DHCP).\n' "$lan_ip"
+		printf 'If the router has no local DNS, add this mapping to each client hosts file: %s artiz.home\n' "$lan_ip"
+		printf 'This publishes HTTP port 80 to the LAN without TLS; use only on a trusted network.\n'
 		;;
 	stop)
 		docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" stop
