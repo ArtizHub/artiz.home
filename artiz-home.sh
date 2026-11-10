@@ -39,6 +39,13 @@ if grep -q 'replace-with-' "$ENV_FILE"; then
 	exit 1
 fi
 
+parser_token="$(awk -F= '$1 == "ARTIZ_LAB_PARSER_TOKEN" { print substr($0, index($0, "=") + 1); exit }' "$ENV_FILE")"
+if [[ ${#parser_token} -lt 16 ]]; then
+	echo "Set ARTIZ_LAB_PARSER_TOKEN in .env.personal to a random secret of at least 16 characters." >&2
+	echo "Generate one with: openssl rand -hex 32" >&2
+	exit 1
+fi
+
 if ! command -v docker >/dev/null 2>&1 || ! docker compose version >/dev/null 2>&1; then
 	echo "Docker with the Compose plugin is required." >&2
 	exit 1

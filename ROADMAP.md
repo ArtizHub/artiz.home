@@ -76,9 +76,11 @@
       `ARTIZ_SMTP_*`, проверка доставки — `./artiz-home.sh mail-test`.
       Фактическая доставка требует реального SMTP-сервера и проверяется
       вручную после заполнения `.env.personal`.
-- [ ] Аутентификация `lab-parser` общим секретом из env: проверка
+- [x] Аутентификация `lab-parser` общим секретом из env: проверка
       Bearer-токена в `worker.py` (healthcheck без токена) и передача токена
       из `LabResultsService`.
+      `ARTIZ_LAB_TOKEN` в парсере, `ARTIZ_LAB_PARSER_TOKEN` в Compose;
+      парсер не стартует без секрета, `/health` открыт.
 - [ ] Hardening Nextcloud: 2FA для администратора, `session_lifetime`,
       bruteforce, `lost_password_link=disabled`, проверка
       `occ security:routes`; убрать принудительный `--force` для

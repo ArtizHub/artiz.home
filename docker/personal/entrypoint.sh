@@ -142,6 +142,8 @@ if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'groupfolders:'
 fi
 runuser -u www-data -- php occ config:system:set artiz_lab_parser_url \
 	--value="${ARTIZ_LAB_PARSER_URL:-http://lab-parser:8000}"
+runuser -u www-data -- php occ config:system:set artiz_lab_parser_token \
+	--value="${ARTIZ_LAB_PARSER_TOKEN:?ARTIZ_LAB_PARSER_TOKEN is required}"
 
 if [ -n "${ARTIZ_SMTP_HOST:-}" ]; then
 	runuser -u www-data -- php occ config:system:set mail_smtpmode --value=smtp

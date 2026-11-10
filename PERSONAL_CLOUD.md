@@ -21,9 +21,10 @@ inside the same `artiz.nodes` directory.
    chmod 600 .env.personal
    ```
 
-2. Replace both password values with different random secrets. For example,
-   generate each with `openssl rand -hex 32`. Keep `.env.personal` private; it
-   is excluded from Git.
+2. Replace both password values with different random secrets, and set
+   `ARTIZ_LAB_PARSER_TOKEN` to another random value. For example, generate each
+   with `openssl rand -hex 32`. The parser refuses to start without its token.
+   Keep `.env.personal` private; it is excluded from Git.
 3. Start the stack:
 
    ```sh
@@ -117,7 +118,10 @@ Nextcloud app menu. Each person chooses a PDF folder in their own files;
 imports, extracted measurements, mappings, exclusions, and charts are stored
 separately per account. The parser service has no file mount or persistent
 volume; Nextcloud passes a PDF to it in memory only while parsing or rendering
-a source page. The app is developed in the separate `artiz.lab-results`
+a source page. Every parser request carries the shared
+`ARTIZ_LAB_PARSER_TOKEN` as a Bearer token, and the parser rejects requests
+without it; only its `/health` endpoint stays open for container healthchecks.
+The app is developed in the separate `artiz.lab-results`
 repository and included here as a Git submodule; update the submodule commit
 to pick up a new version. The standalone Streamlit app in `artiz.lab` remains
 available separately and is not required for this integration.
