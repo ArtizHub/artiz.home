@@ -7,21 +7,22 @@ COMPOSE_FILE="$ROOT/compose.personal.yaml"
 
 usage() {
 	cat <<'EOF'
-Usage: ./artiz-home.sh <up|up-tls|up-lan|stop|down|logs|status> [DOMAIN|LAN_IP]
+Usage: ./artiz-home.sh <up|up-tls|up-lan|stop|down|logs|status|mail-test> [DOMAIN|LAN_IP|EMAIL]
 
-  up      Build and start artiz.home locally at http://127.0.0.1:8080
-  up-tls  Publish artiz.home over HTTPS through the Caddy reverse proxy
-          DOMAIN overrides ARTIZ_HOME_DOMAIN from .env.personal
-  up-lan  Publish artiz.home on LAN at http://artiz.home:80
-          Optional LAN_IP overrides automatic IP detection
-  stop    Stop containers and keep all data
-  down    Remove containers and keep all data
-  logs    Follow service logs
-  status  Show service status
+  up        Build and start artiz.home locally at http://127.0.0.1:8080
+  up-tls    Publish artiz.home over HTTPS through the Caddy reverse proxy
+            DOMAIN overrides ARTIZ_HOME_DOMAIN from .env.personal
+  up-lan    Publish artiz.home on LAN at http://artiz.home:80
+            Optional LAN_IP overrides automatic IP detection
+  stop      Stop containers and keep all data
+  down      Remove containers and keep all data
+  logs      Follow service logs
+  status    Show service status
+  mail-test Send a test message to EMAIL through the configured SMTP server
 EOF
 }
 
-if [[ $# -lt 1 || $# -gt 2 || ( $# -eq 2 && "$1" != "up-lan" && "$1" != "up-tls" ) ]]; then
+if [[ $# -lt 1 || $# -gt 2 || ( $# -eq 2 && "$1" != "up-lan" && "$1" != "up-tls" && "$1" != "mail-test" ) ]]; then
 	usage >&2
 	exit 2
 fi
@@ -213,6 +214,34 @@ case "$1" in
 		;;
 	status)
 		docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" --profile tls ps
+		;;
+	mail-test)
+		recipient="${2:-}"
+		if [[ -z "$recipient" ]]; then
+			echo "Usage: ./artiz-home.sh mail-test <email>" >&2
+			exit 2
+		fi
+		docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T -u www-data nextcloud-pg \
+			php -r '
+				define("OC_CONSOLE", 1);
+				require "/var/www/html/lib/base.php";
+				$recipient = $argv[1];
+				$mailer = \OCP\Server::get(\OCP\Mail\IMailer::class);
+				if (!$mailer->validateMailAddress($recipient)) {
+					fwrite(STDERR, "Invalid email address.\n");
+					exit(1);
+				}
+				$config = \OCP\Server::get(\OCP\IConfig::class);
+				$from = $config->getSystemValueString("mail_from_address", "no-reply")
+					. "@" . $config->getSystemValueString("mail_domain", "localhost");
+				$message = $mailer->createMessage();
+				$message->setTo([$recipient => $recipient]);
+				$message->setFrom([$from => $config->getSystemValueString("theme", "artiz.home")]);
+				$message->setSubject("artiz.home test message");
+				$message->setPlainBody("This is a test message from artiz.home.");
+				$mailer->send($message);
+				echo "Test message sent to $recipient.\n";
+			' "$recipient"
 		;;
 	*)
 		usage >&2

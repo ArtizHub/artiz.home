@@ -115,6 +115,22 @@ fi
 if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'registration:'; then
 	runuser -u www-data -- php occ app:enable registration --force
 fi
+if runuser -u www-data -- php occ app:list --enabled | grep -q 'registration:'; then
+	runuser -u www-data -- php occ config:app:set registration admin_approval_required \
+		--type=boolean --value=1
+	runuser -u www-data -- php occ config:app:set registration disable_email_verification \
+		--type=boolean --value=0
+	runuser -u www-data -- php occ config:app:set registration email_is_optional \
+		--type=boolean --value=0
+	if [ -n "${ARTIZ_REGISTRATION_ALLOWED_DOMAINS:-}" ]; then
+		runuser -u www-data -- php occ config:app:set registration domains_is_blocklist \
+			--type=boolean --value=0
+		runuser -u www-data -- php occ config:app:set registration show_domains \
+			--type=boolean --value=1
+		runuser -u www-data -- php occ config:app:set registration allowed_domains \
+			--value="$ARTIZ_REGISTRATION_ALLOWED_DOMAINS"
+	fi
+fi
 if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'photos:'; then
 	runuser -u www-data -- php occ app:enable photos
 fi
@@ -126,6 +142,22 @@ if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'groupfolders:'
 fi
 runuser -u www-data -- php occ config:system:set artiz_lab_parser_url \
 	--value="${ARTIZ_LAB_PARSER_URL:-http://lab-parser:8000}"
+
+if [ -n "${ARTIZ_SMTP_HOST:-}" ]; then
+	runuser -u www-data -- php occ config:system:set mail_smtpmode --value=smtp
+	runuser -u www-data -- php occ config:system:set mail_smtphost --value="$ARTIZ_SMTP_HOST"
+	runuser -u www-data -- php occ config:system:set mail_smtpport \
+		--type=integer --value="${ARTIZ_SMTP_PORT:-587}"
+	runuser -u www-data -- php occ config:system:set mail_smtpsecure \
+		--value="${ARTIZ_SMTP_SECURE:-tls}"
+	runuser -u www-data -- php occ config:system:set mail_smtpauth --type=boolean --value=true
+	runuser -u www-data -- php occ config:system:set mail_smtpname --value="$ARTIZ_SMTP_USER"
+	runuser -u www-data -- php occ config:system:set mail_smtppassword --value="$ARTIZ_SMTP_PASSWORD"
+	runuser -u www-data -- php occ config:system:set mail_from_address \
+		--value="${ARTIZ_SMTP_FROM_ADDRESS:-no-reply}"
+	runuser -u www-data -- php occ config:system:set mail_domain \
+		--value="${ARTIZ_SMTP_FROM_DOMAIN:-${ARTIZ_HOME_DOMAIN:-localhost}}"
+fi
 
 runuser -u www-data -- php occ background:cron
 touch config/.artiz-home-ready

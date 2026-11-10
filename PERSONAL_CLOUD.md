@@ -83,12 +83,28 @@ The importer, laboratory results, Teams, Group folders, Photos, Admin Cockpit,
 and Registration apps are enabled automatically. Teams is the official
 `circles` app. Admin Cockpit and Registration currently declare compatibility
 only through Nextcloud 35, so startup forces them on this Nextcloud 36
-development checkout; compatibility is not guaranteed. Registration enables
-public self-sign-up by email, so configure outgoing mail in the administration
-settings before relying on sign-up. The PHP IMAP extension is installed for
-both the web and cron runtimes. The instance is configured to run background
-jobs through the included five-minute cron worker. Open **Personal settings →
-Mail importer** to configure mailboxes.
+development checkout; compatibility is not guaranteed.
+
+### Registration and outgoing mail
+
+Self-sign-up stays enabled, but new accounts are created disabled and require
+administrator approval; email verification cannot be disabled. To limit sign-up
+to specific email domains, set `ARTIZ_REGISTRATION_ALLOWED_DOMAINS` to a
+semicolon-separated list such as `example.org;example.com`. Leave it empty to
+accept any domain, still subject to approval.
+
+Verification messages and notifications need an SMTP server. Set
+`ARTIZ_SMTP_HOST`, `ARTIZ_SMTP_PORT`, `ARTIZ_SMTP_SECURE`, `ARTIZ_SMTP_USER`,
+`ARTIZ_SMTP_PASSWORD`, `ARTIZ_SMTP_FROM_ADDRESS` and `ARTIZ_SMTP_FROM_DOMAIN`
+in `.env.personal`. The values are applied on every start. Check delivery with:
+
+```sh
+./artiz-home.sh mail-test you@example.org
+```
+
+The PHP IMAP extension is installed for both the web and cron runtimes. The
+instance is configured to run background jobs through the included five-minute
+cron worker. Open **Personal settings → Mail importer** to configure mailboxes.
 
 The personal image omits Dashboard, Weather Status, File reminders, User status,
 Contacts interaction, System tags, Webhook listeners, Federation, and Share by

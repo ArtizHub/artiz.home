@@ -69,9 +69,13 @@
       HSTS и `trusted_domains`; прямой порт только на loopback.
       Caddy в профиле `tls`, команда `./artiz-home.sh up-tls`; проверено на
       изолированном стеке с локальным CA: HTTPS, HSTS и редирект с HTTP.
-- [ ] Закрыть публичную регистрацию: `admin_approval_required`, allowlist
+- [x] Закрыть публичную регистрацию: `admin_approval_required`, allowlist
       доменов email, обязательная верификация; настроить SMTP и проверить
       доставку писем.
+      Настройки применяются в `entrypoint.sh`, SMTP задаётся переменными
+      `ARTIZ_SMTP_*`, проверка доставки — `./artiz-home.sh mail-test`.
+      Фактическая доставка требует реального SMTP-сервера и проверяется
+      вручную после заполнения `.env.personal`.
 - [ ] Аутентификация `lab-parser` общим секретом из env: проверка
       Bearer-токена в `worker.py` (healthcheck без токена) и передача токена
       из `LabResultsService`.
