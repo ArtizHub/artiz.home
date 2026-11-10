@@ -18,6 +18,7 @@ Usage: ./artiz-home.sh <up|up-tls|up-lan|stop|down|logs|status|mail-test> [DOMAI
   down      Remove containers and keep all data
   logs      Follow service logs
   status    Show service status
+  doctor    Check versions, disk space, permissions, cron and recent errors
   mail-test Send a test message to EMAIL through the configured SMTP server
 EOF
 }
@@ -221,6 +222,64 @@ case "$1" in
 		;;
 	status)
 		docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" --profile tls ps
+		;;
+	doctor)
+		compose() {
+			docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" --profile tls "$@"
+		}
+		# occ prints PCNTL notices on stdout in this image; drop them from reports.
+		occ_report() {
+			compose exec -T -u www-data nextcloud-pg php occ "$@" 2>/dev/null \
+				| grep -v -e 'The process control (PCNTL) extensions are required' \
+					-e "Additionally the function 'pcntl_signal'" || true
+		}
+
+		echo "== containers =="
+		compose ps
+
+		echo
+		echo "== image and server versions =="
+		occ_report -V || echo "nextcloud: not reachable"
+		compose exec -T nextcloud-pg sh -c 'php -r "echo \"php \", PHP_VERSION, PHP_EOL;"' 2>/dev/null \
+			|| echo "php: not reachable"
+		compose exec -T db postgres --version 2>/dev/null || echo "postgres: not reachable"
+
+		echo
+		echo "== enabled apps =="
+		occ_report app:list --enabled | sed -n '1,25p'
+
+		echo
+		echo "== background jobs =="
+		occ_report background-job:list | sed -n '1,12p'
+		compose exec -T cron sh -c 'test -f /var/www/html/config/.artiz-home-ready && echo "cron: ready marker present" || echo "cron: waiting for ready marker"' 2>/dev/null \
+			|| echo "cron: not running"
+
+		echo
+		echo "== disk usage =="
+		docker system df 2>/dev/null | sed -n '1,5p'
+		compose exec -T db sh -c 'df -h /var/lib/postgresql/data' 2>/dev/null | tail -2 \
+			|| echo "database volume: not reachable"
+		compose exec -T nextcloud-pg sh -c 'df -h /var/www/html/data' 2>/dev/null | tail -2 \
+			|| echo "data volume: not reachable"
+
+		echo
+		echo "== permissions =="
+		compose exec -T nextcloud-pg sh -c '
+			owner="$(stat -c "%U" /var/www/html/config)"
+			echo "config owner: $owner"
+			owner="$(stat -c "%U" /var/www/html/data)"
+			echo "data owner: $owner"
+		' 2>/dev/null || echo "permission check unavailable"
+
+		echo
+		echo "== setup checks =="
+		occ_report setupchecks | tail -25
+
+		echo
+		echo "== recent errors =="
+		compose exec -T -u www-data nextcloud-pg sh -c \
+			'tail -n 200 /var/www/html/data/nextcloud.log 2>/dev/null | grep -c "\"level\":3" || true' 2>/dev/null \
+			| sed 's/^/error entries in the last 200 log lines: /' || echo "log unavailable"
 		;;
 	mail-test)
 		recipient="${2:-}"

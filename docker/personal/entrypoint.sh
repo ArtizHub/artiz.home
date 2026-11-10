@@ -103,6 +103,22 @@ runuser -u www-data -- php occ config:app:set core appstore_link_shown \
 	--type=boolean --value=false
 runuser -u www-data -- php occ config:system:set defaultapp --value=files
 
+# Account and session hardening for an internet-facing instance.
+runuser -u www-data -- php occ config:system:set session_lifetime \
+	--type=integer --value="${ARTIZ_SESSION_LIFETIME:-86400}"
+runuser -u www-data -- php occ config:system:set session_keepalive --type=boolean --value=false
+runuser -u www-data -- php occ config:system:set auth.bruteforce.protection.enabled \
+	--type=boolean --value=true
+runuser -u www-data -- php occ config:system:set auth.bruteforce.max-attempts \
+	--type=integer --value="${ARTIZ_BRUTEFORCE_MAX_ATTEMPTS:-10}"
+runuser -u www-data -- php occ config:system:set auth.storeCryptedPassword \
+	--type=boolean --value=true
+if [ "${ARTIZ_ALLOW_PASSWORD_RESET:-0}" != "1" ]; then
+	runuser -u www-data -- php occ config:system:set lost_password_link --value=disabled
+else
+	runuser -u www-data -- php occ config:system:delete lost_password_link >/dev/null 2>&1 || true
+fi
+
 if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'mail_importer:'; then
 	runuser -u www-data -- php occ app:enable mail_importer
 fi
@@ -110,9 +126,15 @@ if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'lab_results:';
 	runuser -u www-data -- php occ app:enable lab_results
 fi
 if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'admincockpit:'; then
+	# The app declares compatibility only through Nextcloud 35; it is forced on
+	# this development checkout and is not covered by upstream support.
+	echo "WARNING: enabling admincockpit outside its declared Nextcloud version range." >&2
 	runuser -u www-data -- php occ app:enable admincockpit --force
 fi
 if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'registration:'; then
+	# The app declares compatibility only through Nextcloud 35; it is forced on
+	# this development checkout and is not covered by upstream support.
+	echo "WARNING: enabling registration outside its declared Nextcloud version range." >&2
 	runuser -u www-data -- php occ app:enable registration --force
 fi
 if runuser -u www-data -- php occ app:list --enabled | grep -q 'registration:'; then
@@ -162,6 +184,14 @@ if [ -n "${ARTIZ_SMTP_HOST:-}" ]; then
 fi
 
 runuser -u www-data -- php occ background:cron
+
+# Warn when the administrator has no second factor enrolled.
+if ! runuser -u www-data -- php occ twofactorauth:state "${ARTIZ_ADMIN_USER:-admin}" 2>/dev/null \
+	| grep -q 'Two-factor authentication is enabled'; then
+	echo "WARNING: two-factor authentication is not enrolled for the administrator." >&2
+	echo "WARNING: enable it in Personal settings -> Security before exposing the instance." >&2
+fi
+
 touch config/.artiz-home-ready
 
 exec "$@"

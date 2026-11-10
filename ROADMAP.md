@@ -81,10 +81,13 @@
       из `LabResultsService`.
       `ARTIZ_LAB_TOKEN` в парсере, `ARTIZ_LAB_PARSER_TOKEN` в Compose;
       парсер не стартует без секрета, `/health` открыт.
-- [ ] Hardening Nextcloud: 2FA для администратора, `session_lifetime`,
+- [x] Hardening Nextcloud: 2FA для администратора, `session_lifetime`,
       bruteforce, `lost_password_link=disabled`, проверка
       `occ security:routes`; убрать принудительный `--force` для
       `registration` и `admincockpit` либо задокументировать риск.
+      `occ security:routes` в этой версии отсутствует — используется
+      `occ setupchecks`. Настройки применяются в `entrypoint.sh`, отсутствие
+      2FA выводит предупреждение, `--force` сохранён и задокументирован.
 
 ### Эксплуатация
 

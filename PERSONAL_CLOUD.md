@@ -129,10 +129,36 @@ available separately and is not required for this integration.
 ## Operations
 
 ```sh
+```sh
 ./artiz-home.sh status
+./artiz-home.sh doctor
 ./artiz-home.sh logs
 ./artiz-home.sh stop
 ./artiz-home.sh down
+```
+
+`doctor` reports container state, Nextcloud, PHP and PostgreSQL versions, the
+enabled apps, background jobs, disk usage of the data and database volumes,
+ownership of `config` and `data`, the results of `occ setupchecks` and the
+number of error entries in the recent log.
+
+### Account and session hardening
+
+Startup applies settings suitable for an internet-facing instance:
+`session_lifetime` of one day without keepalive, brute-force protection enabled
+with 10 attempts, encrypted password storage and a disabled password-reset link,
+since no recovery mail flow is configured. Override the defaults with
+`ARTIZ_SESSION_LIFETIME` and `ARTIZ_BRUTEFORCE_MAX_ATTEMPTS`, or set
+`ARTIZ_ALLOW_PASSWORD_RESET=1` once mail recovery is in place.
+
+Second-factor enrollment for the administrator cannot be automated: enroll it in
+**Personal settings → Security**. Until then startup prints a warning on every
+run.
+
+Admin Cockpit and Registration declare compatibility only through Nextcloud 35
+and are enabled with `--force` on this Nextcloud 36 development checkout. Startup
+prints a warning for each. The apps work today but are not covered by upstream
+support; revisit them when newer releases declare Nextcloud 36 compatibility.
 ```
 
 `stop` and `down` preserve all named volumes. Do not remove the volumes if you
