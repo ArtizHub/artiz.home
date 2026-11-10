@@ -2,10 +2,11 @@
 
 This setup runs the source in this checkout as a personal Nextcloud-compatible
 cloud, with the adjacent `artiz.mail-importer` repository installed as the
-`mail_importer` app and the local `lab_results` app. It starts the web
-application, PostgreSQL, the background-job runner, and a private stateless
-PDF parser. Adminer and Mailhog are not included. The database, configuration,
-and user files live in separate Docker volumes.
+`mail_importer` app and `lab_results` included as a Git submodule from the
+`artiz.lab-results` repository. It starts the web application, PostgreSQL, the
+background-job runner, and a private stateless PDF parser. Adminer and Mailhog
+are not included. The database, configuration, and user files live in separate
+Docker volumes.
 
 ## First start
 
@@ -78,8 +79,10 @@ Nextcloud app menu. Each person chooses a PDF folder in their own files;
 imports, extracted measurements, mappings, exclusions, and charts are stored
 separately per account. The parser service has no file mount or persistent
 volume; Nextcloud passes a PDF to it in memory only while parsing or rendering
-a source page. The standalone Streamlit app in `artiz.lab` remains available
-separately and is not required for this integration.
+a source page. The app is developed in the separate `artiz.lab-results`
+repository and included here as a Git submodule; update the submodule commit
+to pick up a new version. The standalone Streamlit app in `artiz.lab` remains
+available separately and is not required for this integration.
 
 ## Operations
 

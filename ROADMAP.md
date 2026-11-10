@@ -53,12 +53,14 @@
 
 ### Архитектура приложений
 
-- [ ] `lab_results`: вынести `apps/lab_results` в репозиторий
+- [x] `lab_results`: вынести `apps/lab_results` в репозиторий
       `artiz.lab-results` с сохранением истории, добавить README, лицензию и
       phpunit-конфиг, подключить git-подмодулем; обновить `.gitmodules`,
       `.gitignore`, `artiz-home.sh`, `entrypoint.sh`, `compose.personal.yaml`
       и `PERSONAL_CLOUD.md`; проверить сборку образа, включение приложения и
       миграции.
+      Репозиторий <https://github.com/ArtizHub/artiz.lab-results>, подмодуль
+      зафиксирован на коммите `6d6da1a`.
 
 ### Безопасность и публикация
 

@@ -47,10 +47,11 @@ if [[ "$1" == "up" || "$1" == "up-lan" ]] && {
 	[[ ! -f "$ROOT/apps/groupfolders/appinfo/info.xml" ]] ||
 	[[ ! -f "$ROOT/apps/photos/appinfo/info.xml" ]] ||
 	[[ ! -f "$ROOT/apps/registration/appinfo/info.xml" ]] ||
-	[[ ! -f "$ROOT/apps/admincockpit/appinfo/info.xml" ]]
+	[[ ! -f "$ROOT/apps/admincockpit/appinfo/info.xml" ]] ||
+	[[ ! -f "$ROOT/apps/lab_results/appinfo/info.xml" ]]
 }; then
 	echo "Initializing the required source and app submodules..."
-	git -C "$ROOT" submodule update --init 3rdparty apps/circles apps/groupfolders apps/photos apps/registration apps/admincockpit
+	git -C "$ROOT" submodule update --init 3rdparty apps/circles apps/groupfolders apps/photos apps/registration apps/admincockpit apps/lab_results
 fi
 
 if [[ "$1" == "up" || "$1" == "up-lan" ]] && [[ ! -f "$ROOT/../artiz.mail-importer/appinfo/info.xml" ]]; then
