@@ -141,6 +141,32 @@ enabled apps, background jobs, disk usage of the data and database volumes,
 ownership of `config` and `data`, the results of `occ setupchecks` and the
 number of error entries in the recent log.
 
+### Health checks and alerts
+
+`nextcloud-pg` and `cron` declare container health checks. The web container
+probes `status.php` over loopback and is healthy on both 200 (ready) and 503
+(maintenance mode), so an upgrade does not mark it unhealthy. The cron container
+refreshes `/tmp/artiz-home-cron-heartbeat` before every `cron.php` run; the probe
+fails when the file is older than 20 minutes, which catches a stopped loop or a
+stuck job. Inspect the current state with:
+
+```sh
+docker compose -f compose.personal.yaml ps
+```
+
+`doctor` ends with an `alerts` section and exits with status 1 when it finds
+anything actionable: a service that is not running, an unhealthy or restarting
+container, a stale cron heartbeat, a volume or the host filesystem at 90% or
+more. This makes it usable from a scheduler. To also mail the alerts, set
+`ARTIZ_ALERT_EMAIL` in `.env.personal` and pass the flag:
+
+```sh
+./artiz-home.sh doctor --notify
+```
+
+Mail delivery uses the configured SMTP settings, so configure SMTP first and
+check it with `./artiz-home.sh mail-test`.
+
 ### Account and session hardening
 
 Startup applies settings suitable for an internet-facing instance:

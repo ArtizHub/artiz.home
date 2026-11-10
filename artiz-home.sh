@@ -16,7 +16,7 @@ Usage: ./artiz-home.sh <command> [argument]
   down                   Remove containers and keep all data
   logs                   Follow service logs
   status                 Show service status
-  doctor                 Check versions, disk space, permissions, cron and errors
+  doctor [--notify]      Check the instance; exit 1 and optionally mail alerts
   mail-test EMAIL        Send a test message through the configured SMTP server
   backup [DIR]           Back up the database, config and data to DIR (default ./backups)
   restore ARCHIVE        Replace the current database and volumes from ARCHIVE
@@ -24,6 +24,7 @@ Usage: ./artiz-home.sh <command> [argument]
 
 Environment:
   ARTIZ_BACKUP_KEEP      Number of backups to keep in DIR (default 7)
+  ARTIZ_ALERT_EMAIL      Recipient for ./artiz-home.sh doctor --notify
 EOF
 }
 
@@ -546,6 +547,49 @@ case "$1" in
 		docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" --profile tls ps
 		;;
 	doctor)
+		if [[ -n "${2:-}" && "${2:-}" != "--notify" ]]; then
+			echo "Usage: ./artiz-home.sh doctor [--notify]" >&2
+			exit 2
+		fi
+
+		alerts=""
+		add_alert() {
+			alerts="${alerts}${alerts:+
+}- $1"
+		}
+
+		send_alerts() {
+			local recipient="$1"
+			local body="$2"
+
+			if [[ -z "$recipient" ]]; then
+				echo "ARTIZ_ALERT_EMAIL is not set; the alert was not mailed." >&2
+				return 1
+			fi
+
+			compose exec -T -u www-data nextcloud-pg php -r '
+				define("OC_CONSOLE", 1);
+				require "/var/www/html/lib/base.php";
+				$recipient = $argv[1];
+				$body = $argv[2];
+				$mailer = \OCP\Server::get(\OCP\Mail\IMailer::class);
+				if (!$mailer->validateMailAddress($recipient)) {
+					fwrite(STDERR, "Invalid alert address.\n");
+					exit(1);
+				}
+				$config = \OCP\Server::get(\OCP\IConfig::class);
+				$from = $config->getSystemValueString("mail_from_address", "no-reply")
+					. "@" . $config->getSystemValueString("mail_domain", "localhost");
+				$message = $mailer->createMessage();
+				$message->setTo([$recipient => $recipient]);
+				$message->setFrom([$from => $config->getSystemValueString("theme", "artiz.home")]);
+				$message->setSubject("artiz.home alerts");
+				$message->setPlainBody($body);
+				$mailer->send($message);
+				echo "Alert message sent to $recipient.\n";
+			' "$recipient" "$body"
+		}
+
 		# occ prints PCNTL notices on stdout in this image; drop them from reports.
 		occ_report() {
 			compose exec -T -u www-data nextcloud-pg php occ "$@" 2>/dev/null \
@@ -599,6 +643,59 @@ case "$1" in
 		compose exec -T -u www-data nextcloud-pg sh -c \
 			'tail -n 200 /var/www/html/data/nextcloud.log 2>/dev/null | grep -c "\"level\":3" || true' 2>/dev/null \
 			| sed 's/^/error entries in the last 200 log lines: /' || echo "log unavailable"
+
+		running_services="$(compose ps --status running --services 2>/dev/null || true)"
+		for service in nextcloud-pg cron db lab-parser; do
+			if ! printf '%s\n' "$running_services" | grep -qx "$service"; then
+				add_alert "service $service is not running"
+			fi
+		done
+
+		for container in $(compose ps -q 2>/dev/null || true); do
+			name="$(docker inspect --format '{{.Name}}' "$container" 2>/dev/null | sed 's|^/||' || true)"
+			health="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$container" 2>/dev/null || echo unknown)"
+			restarting="$(docker inspect --format '{{.State.Restarting}}' "$container" 2>/dev/null || echo false)"
+			if [[ "$health" == "unhealthy" ]]; then
+				add_alert "container $name is unhealthy"
+			fi
+			if [[ "$restarting" == "true" ]]; then
+				add_alert "container $name keeps restarting"
+			fi
+		done
+
+		if printf '%s\n' "$running_services" | grep -qx 'cron'; then
+			if ! compose exec -T cron /usr/local/bin/artiz-home-cron-healthcheck >/dev/null 2>&1; then
+				add_alert "the cron heartbeat is stale; background jobs may be stalled"
+			fi
+		fi
+
+		for service in nextcloud-pg db; do
+			percent="$(compose exec -T "$service" sh -c "df -P / | awk 'NR==2 {gsub(/%/, \"\", \$5); print \$5}'" 2>/dev/null || true)"
+			if [[ "$percent" =~ ^[0-9]+$ ]] && (( percent >= 90 )); then
+				add_alert "the $service volume is ${percent}% full"
+			fi
+		done
+
+		host_percent="$(df -P "$ROOT" 2>/dev/null | awk 'NR==2 {gsub(/%/, "", $5); print $5}' || true)"
+		if [[ "$host_percent" =~ ^[0-9]+$ ]] && (( host_percent >= 90 )); then
+			add_alert "the host filesystem is ${host_percent}% full; Docker may become read-only"
+		fi
+
+		echo
+		echo "== alerts =="
+		if [[ -z "$alerts" ]]; then
+			echo "no alerts"
+			exit 0
+		fi
+
+		printf '%s\n' "$alerts"
+
+		if [[ "${2:-}" == "--notify" ]]; then
+			send_alerts "$(env_value ARTIZ_ALERT_EMAIL)" "$alerts" \
+				|| echo "Could not send the alert message." >&2
+		fi
+
+		exit 1
 		;;
 	backup)
 		create_backup "${2:-$ROOT/backups}"

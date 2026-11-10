@@ -56,6 +56,12 @@ services:
     networks:
       - default
       - proxy
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/artiz-home-healthcheck"]
+      interval: 30s
+      timeout: 10s
+      start_period: 300s
+      retries: 3
 
   proxy:
     image: caddy:2-alpine
@@ -131,6 +137,12 @@ services:
         read_only: true
         bind:
           create_host_path: false
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/artiz-home-cron-healthcheck"]
+      interval: 60s
+      timeout: 10s
+      start_period: 600s
+      retries: 3
 
 networks:
   default:

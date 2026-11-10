@@ -8,6 +8,7 @@ until [ -f config/.artiz-home-ready ]; do
 done
 
 while :; do
+	touch /tmp/artiz-home-cron-heartbeat
 	php -f cron.php
 	sleep 300
 done

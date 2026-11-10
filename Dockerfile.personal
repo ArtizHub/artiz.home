@@ -30,13 +30,19 @@ COPY --chown=www-data:www-data . /var/www/html/
 COPY docker/personal/000-default.conf /etc/apache2/sites-available/000-default.conf
 COPY docker/personal/entrypoint.sh /usr/local/bin/artiz-home-entrypoint
 COPY docker/personal/cron-entrypoint.sh /usr/local/bin/artiz-home-cron-entrypoint
+COPY docker/personal/healthcheck.sh /usr/local/bin/artiz-home-healthcheck
+COPY docker/personal/cron-healthcheck.sh /usr/local/bin/artiz-home-cron-healthcheck
 
 RUN COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --no-progress --working-dir=/var/www/html/apps/photos \
 	&& chown -R www-data:www-data /var/www/html/apps/admincockpit /var/www/html/apps/registration /var/www/html/apps/photos
 
 RUN mkdir -p /usr/local/share/artiz-home/config /var/www/html/data \
 	&& cp -a /var/www/html/config/. /usr/local/share/artiz-home/config/ \
-	&& chmod +x /usr/local/bin/artiz-home-entrypoint /usr/local/bin/artiz-home-cron-entrypoint
+	&& chmod +x \
+		/usr/local/bin/artiz-home-entrypoint \
+		/usr/local/bin/artiz-home-cron-entrypoint \
+		/usr/local/bin/artiz-home-healthcheck \
+		/usr/local/bin/artiz-home-cron-healthcheck
 
 ENTRYPOINT ["/usr/local/bin/artiz-home-entrypoint"]
 CMD ["apache2-foreground"]
