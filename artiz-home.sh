@@ -146,15 +146,19 @@ case "$1" in
 		done
 
 		trusted_domains="$(docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T -u www-data nextcloud-pg \
-			php occ config:system:get trusted_domains --output=json)"
-		domain_index="$(printf '%s' "$trusted_domains" | docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T nextcloud-pg \
-			php -r '$domains = json_decode(stream_get_contents(STDIN), true, 512, JSON_THROW_ON_ERROR); foreach ($domains as $index => $domain) { if ($domain === "artiz.home") { echo "existing"; exit; } } $index = 0; while (array_key_exists($index, $domains)) { $index++; } echo $index;')"
-		if [[ "$domain_index" != "existing" ]]; then
-			docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T -u www-data nextcloud-pg \
-				php occ config:system:set trusted_domains "$domain_index" --value=artiz.home
-		fi
+			php occ --no-warnings config:system:get trusted_domains --output=json)"
+		for domain in artiz.home "$lan_ip"; do
+			domain_index="$(printf '%s' "$trusted_domains" | docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T nextcloud-pg \
+				php -r '$domains = json_decode(stream_get_contents(STDIN), true, 512, JSON_THROW_ON_ERROR); $wanted = $argv[1]; foreach ($domains as $index => $domain) { if ($domain === $wanted) { echo "existing"; exit; } } $index = 0; while (array_key_exists($index, $domains)) { $index++; } echo $index;' "$domain")"
+			if [[ "$domain_index" != "existing" ]]; then
+				docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T -u www-data nextcloud-pg \
+					php occ --no-warnings config:system:set trusted_domains "$domain_index" --value="$domain"
+				trusted_domains="$(docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T -u www-data nextcloud-pg \
+					php occ --no-warnings config:system:get trusted_domains --output=json)"
+			fi
+		done
 		docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T -u www-data nextcloud-pg \
-			php occ config:system:set overwrite.cli.url --value=http://artiz.home
+			php occ --no-warnings config:system:set overwrite.cli.url --value=http://artiz.home
 
 		printf 'artiz.home is available on this host at http://%s/ and http://artiz.home/\n' "$lan_ip"
 		printf 'Configure your router local DNS: artiz.home -> %s (reserve this IP in DHCP).\n' "$lan_ip"
