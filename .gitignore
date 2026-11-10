@@ -9,6 +9,7 @@
 /config/mimetype*.json
 /config/mount.php
 /.env.personal
+/backups
 /apps/inc.php
 /assets
 /.htaccess

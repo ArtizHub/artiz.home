@@ -7,26 +7,36 @@ COMPOSE_FILE="$ROOT/compose.personal.yaml"
 
 usage() {
 	cat <<'EOF'
-Usage: ./artiz-home.sh <up|up-tls|up-lan|stop|down|logs|status|mail-test> [DOMAIN|LAN_IP|EMAIL]
+Usage: ./artiz-home.sh <command> [argument]
 
-  up        Build and start artiz.home locally at http://127.0.0.1:8080
-  up-tls    Publish artiz.home over HTTPS through the Caddy reverse proxy
-            DOMAIN overrides ARTIZ_HOME_DOMAIN from .env.personal
-  up-lan    Publish artiz.home on LAN at http://artiz.home:80
-            Optional LAN_IP overrides automatic IP detection
-  stop      Stop containers and keep all data
-  down      Remove containers and keep all data
-  logs      Follow service logs
-  status    Show service status
-  doctor    Check versions, disk space, permissions, cron and recent errors
-  mail-test Send a test message to EMAIL through the configured SMTP server
+  up                     Build and start artiz.home locally at http://127.0.0.1:8080
+  up-tls [DOMAIN]        Publish artiz.home over HTTPS through the Caddy proxy
+  up-lan [LAN_IP]        Publish artiz.home on LAN at http://artiz.home:80
+  stop                   Stop containers and keep all data
+  down                   Remove containers and keep all data
+  logs                   Follow service logs
+  status                 Show service status
+  doctor                 Check versions, disk space, permissions, cron and errors
+  mail-test EMAIL        Send a test message through the configured SMTP server
+  backup [DIR]           Back up the database, config and data to DIR (default ./backups)
+  restore ARCHIVE        Replace the current database and volumes from ARCHIVE
+  restore-verify ARCHIVE Restore ARCHIVE into temporary volumes and check the result
+
+Environment:
+  ARTIZ_BACKUP_KEEP      Number of backups to keep in DIR (default 7)
 EOF
 }
 
-if [[ $# -lt 1 || $# -gt 2 || ( $# -eq 2 && "$1" != "up-lan" && "$1" != "up-tls" && "$1" != "mail-test" ) ]]; then
+if [[ $# -lt 1 || $# -gt 2 ]]; then
 	usage >&2
 	exit 2
 fi
+
+case "$1" in
+	up|up-tls|up-lan|stop|down|logs|status|doctor|backup|restore|restore-verify) ;;
+	mail-test) [[ $# -eq 2 ]] || { usage >&2; exit 2; } ;;
+	*) usage >&2; exit 2 ;;
+esac
 
 if [[ ! -f "$ENV_FILE" ]]; then
 	echo "Missing .env.personal. Copy .env.personal.example, set unique passwords, and retry." >&2
@@ -127,6 +137,318 @@ check_lan_credentials() {
 	fi
 }
 
+compose() {
+	docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" --profile tls "$@"
+}
+
+env_value() {
+	awk -F= -v key="$1" '$1 == key { print substr($0, index($0, "=") + 1); exit }' "$ENV_FILE"
+}
+
+database_config() {
+	compose exec -T -u www-data nextcloud-pg php -r '
+		$CONFIG = [];
+		require "/var/www/html/config/config.php";
+		printf("%s\n%s\n%s\n", $CONFIG["dbname"], $CONFIG["dbuser"], $CONFIG["dbpassword"]);
+	' 2>/dev/null
+}
+
+require_running_stack() {
+	if ! compose ps --status running --services 2>/dev/null | grep -qx 'db'; then
+		echo "The database container is not running. Start the stack with ./artiz-home.sh up first." >&2
+		exit 1
+	fi
+}
+
+sha256_of() {
+	if command -v sha256sum >/dev/null 2>&1; then
+		sha256sum "$1" | awk '{print $1}'
+	else
+		shasum -a 256 "$1" | awk '{print $1}'
+	fi
+}
+
+write_checksums() {
+	local workdir="$1"
+	local file
+
+	shift
+	: > "$workdir/SHA256SUMS"
+	for file in "$@"; do
+		printf '%s  %s\n' "$(sha256_of "$workdir/$file")" "$file" >> "$workdir/SHA256SUMS"
+	done
+}
+
+verify_checksums() {
+	local workdir="$1"
+	local expected file actual
+
+	while read -r expected file; do
+		[[ -n "$expected" && -n "$file" ]] || continue
+		if [[ ! -f "$workdir/$file" ]]; then
+			echo "Backup is incomplete: $file is missing." >&2
+			return 1
+		fi
+		actual="$(sha256_of "$workdir/$file")"
+		if [[ "$actual" != "$expected" ]]; then
+			echo "Checksum mismatch for $file." >&2
+			return 1
+		fi
+	done < "$workdir/SHA256SUMS"
+}
+
+create_backup() {
+	local target_dir="$1"
+	local timestamp archive db_name db_user db_password
+
+	require_running_stack
+
+	{
+		read -r db_name
+		read -r db_user
+		read -r db_password
+	} < <(database_config) || true
+	if [[ -z "$db_name" || -z "$db_user" ]]; then
+		db_name="$(env_value POSTGRES_DB)"
+		db_user="$(env_value POSTGRES_USER)"
+		db_password="$(env_value POSTGRES_PASSWORD)"
+	fi
+
+	timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
+	mkdir -p "$target_dir"
+
+	(
+		workdir="$(mktemp -d)"
+		trap 'rm -rf "$workdir"' EXIT
+
+		echo "Dumping the database..."
+		# --no-owner/--no-privileges keep the dump restorable into a fresh
+		# cluster where only the application role exists.
+		compose exec -T db pg_dump -U "$(env_value POSTGRES_USER)" \
+			--clean --if-exists --no-owner --no-privileges "$db_name" \
+			| gzip -9 > "$workdir/database.sql.gz"
+
+		{
+			printf 'DB_NAME=%q\n' "$db_name"
+			printf 'DB_USER=%q\n' "$db_user"
+			printf 'DB_PASSWORD=%q\n' "$db_password"
+		} > "$workdir/database.env"
+		chmod 600 "$workdir/database.env"
+
+		echo "Archiving the config volume..."
+		docker run --rm -v artiz-home-config:/source:ro -v "$workdir":/backup alpine \
+			tar -czf /backup/config.tar.gz -C /source .
+
+		echo "Archiving the data volume..."
+		docker run --rm -v artiz-home-data:/source:ro -v "$workdir":/backup alpine \
+			tar -czf /backup/data.tar.gz -C /source .
+
+		cp "$ENV_FILE" "$workdir/env.personal"
+		chmod 600 "$workdir/env.personal"
+
+		compose exec -T -u www-data nextcloud-pg php occ -V 2>/dev/null \
+			| grep -v -e 'PCNTL' -e 'pcntl_signal' > "$workdir/version.txt" || true
+
+		write_checksums "$workdir" database.sql.gz database.env config.tar.gz data.tar.gz env.personal
+
+		archive="$target_dir/artiz-home-$timestamp.tar.gz"
+		tar -czf "$archive" -C "$workdir" .
+		echo "Backup written to $archive"
+	)
+
+	prune_backups "$target_dir"
+}
+
+prune_backups() {
+	local target_dir="$1"
+	local keep="${ARTIZ_BACKUP_KEEP:-7}"
+	local index=0 archive
+
+	if [[ ! "$keep" =~ ^[0-9]+$ ]] || (( keep < 1 )); then
+		echo "ARTIZ_BACKUP_KEEP must be a positive integer, got '$keep'." >&2
+		return 1
+	fi
+
+	while IFS= read -r archive; do
+		index=$((index + 1))
+		if (( index > keep )); then
+			rm -f "$archive"
+			echo "Removed old backup $archive"
+		fi
+	done < <(ls -1t "$target_dir"/artiz-home-*.tar.gz 2>/dev/null || true)
+}
+
+verify_backup_archive() {
+	local archive="$1"
+	local required
+
+	if [[ ! -f "$archive" ]]; then
+		echo "Backup archive not found: $archive" >&2
+		return 1
+	fi
+
+	(
+		workdir="$(mktemp -d)"
+		trap 'rm -rf "$workdir"' EXIT
+
+		# Every check is explicit: this function is called from an `||`
+		# context, where bash disables errexit inside the function body.
+		gzip -t "$archive" || { echo "Backup archive is not a valid gzip stream." >&2; exit 1; }
+		tar -xzf "$archive" -C "$workdir" || { echo "Backup archive could not be unpacked." >&2; exit 1; }
+
+		for required in database.sql.gz database.env config.tar.gz data.tar.gz env.personal SHA256SUMS; do
+			if [[ ! -f "$workdir/$required" ]]; then
+				echo "Backup is incomplete: $required is missing." >&2
+				exit 1
+			fi
+		done
+
+		verify_checksums "$workdir" || exit 1
+		gzip -t "$workdir/database.sql.gz" || { echo "Database dump is corrupt." >&2; exit 1; }
+		tar -tzf "$workdir/config.tar.gz" > /dev/null || { echo "Config archive is corrupt." >&2; exit 1; }
+		tar -tzf "$workdir/data.tar.gz" > /dev/null || { echo "Data archive is corrupt." >&2; exit 1; }
+		echo "Backup integrity verified: $archive"
+	)
+}
+
+restore_backup() {
+	local archive="$1"
+
+	verify_backup_archive "$archive" || return 1
+	require_running_stack
+
+	(
+		workdir="$(mktemp -d)"
+		stopped=0
+
+		cleanup_restore() {
+			if (( stopped )); then
+				echo "Starting the application containers..."
+				compose start nextcloud-pg cron >/dev/null 2>&1 || true
+			fi
+			rm -rf "$workdir"
+		}
+		trap cleanup_restore EXIT
+
+		tar -xzf "$archive" -C "$workdir" || exit 1
+		. "$workdir/database.env"
+		escaped_password="${DB_PASSWORD//\'/\'\'}"
+
+		echo "Stopping the application containers..."
+		compose stop nextcloud-pg cron >/dev/null 2>&1 || true
+		stopped=1
+
+		echo "Preparing the database role $DB_USER..."
+		role_exists="$(compose exec -T db psql -U "$(env_value POSTGRES_USER)" -d postgres \
+			-tAc "SELECT 1 FROM pg_roles WHERE rolname = '$DB_USER'")"
+		if [[ "$role_exists" != "1" ]]; then
+			compose exec -T db psql -U "$(env_value POSTGRES_USER)" -d postgres -v ON_ERROR_STOP=1 \
+				-c "CREATE ROLE \"$DB_USER\" LOGIN PASSWORD '$escaped_password'"
+		fi
+
+		echo "Recreating the database $DB_NAME..."
+		compose exec -T db psql -U "$(env_value POSTGRES_USER)" -d postgres -v ON_ERROR_STOP=1 \
+			-c "DROP DATABASE IF EXISTS \"$DB_NAME\" WITH (FORCE)"
+		compose exec -T db psql -U "$(env_value POSTGRES_USER)" -d postgres -v ON_ERROR_STOP=1 \
+			-c "CREATE DATABASE \"$DB_NAME\" OWNER \"$DB_USER\""
+
+		echo "Restoring the database..."
+		gunzip -c "$workdir/database.sql.gz" \
+			| compose exec -T db psql -v ON_ERROR_STOP=1 -U "$DB_USER" -d "$DB_NAME" --quiet -o /dev/null
+
+		echo "Restoring the config volume..."
+		docker run --rm -v artiz-home-config:/target -v "$workdir":/backup alpine \
+			sh -c 'rm -rf /target/* /target/.[!.]* 2>/dev/null; tar -xzf /backup/config.tar.gz -C /target'
+
+		echo "Restoring the data volume..."
+		docker run --rm -v artiz-home-data:/target -v "$workdir":/backup alpine \
+			sh -c 'rm -rf /target/* /target/.[!.]* 2>/dev/null; tar -xzf /backup/data.tar.gz -C /target'
+
+		echo "Restore finished. Run ./artiz-home.sh doctor to verify the instance."
+	)
+}
+
+restore_verify() {
+	local archive="$1"
+
+	verify_backup_archive "$archive" || return 1
+
+	(
+		workdir="$(mktemp -d)"
+		project="artiz-verify-$$"
+		db_container="${project}-db"
+		db_image="$(compose config --images 2>/dev/null | grep -m1 '^postgres:' || true)"
+		db_image="${db_image:-postgres:16-alpine}"
+
+		cleanup_verify() {
+			docker rm -f "$db_container" >/dev/null 2>&1 || true
+			docker volume rm "${project}-config" "${project}-data" "${project}-db" >/dev/null 2>&1 || true
+			rm -rf "$workdir"
+		}
+		trap cleanup_verify EXIT
+
+		tar -xzf "$archive" -C "$workdir" || exit 1
+		. "$workdir/database.env"
+
+		echo "Creating temporary volumes for $project..."
+		docker volume create "${project}-config" >/dev/null
+		docker volume create "${project}-data" >/dev/null
+		docker volume create "${project}-db" >/dev/null
+
+		echo "Restoring the config volume..."
+		docker run --rm -v "${project}-config":/target -v "$workdir":/backup alpine \
+			tar -xzf /backup/config.tar.gz -C /target
+		echo "Restoring the data volume..."
+		docker run --rm -v "${project}-data":/target -v "$workdir":/backup alpine \
+			tar -xzf /backup/data.tar.gz -C /target
+
+		echo "Starting a temporary database container..."
+		docker run -d --name "$db_container" \
+			-e POSTGRES_DB="$DB_NAME" \
+			-e POSTGRES_USER="$DB_USER" \
+			-e POSTGRES_PASSWORD="$DB_PASSWORD" \
+			-v "${project}-db":/var/lib/postgresql/data \
+			"$db_image" >/dev/null
+
+		for attempt in {1..60}; do
+			if docker exec "$db_container" pg_isready -U "$DB_USER" -d "$DB_NAME" >/dev/null 2>&1; then
+				break
+			fi
+			if [[ "$attempt" -eq 60 ]]; then
+				echo "The temporary database did not become ready." >&2
+				exit 1
+			fi
+			sleep 2
+		done
+
+		echo "Loading the database dump..."
+		gunzip -c "$workdir/database.sql.gz" \
+			| docker exec -i "$db_container" psql -v ON_ERROR_STOP=1 -U "$DB_USER" -d "$DB_NAME" --quiet -o /dev/null
+
+		echo "Checking the restored database..."
+		table_count="$(docker exec "$db_container" psql -U "$DB_USER" -d "$DB_NAME" \
+			-tAc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")"
+		user_count="$(docker exec "$db_container" psql -U "$DB_USER" -d "$DB_NAME" \
+			-tAc 'SELECT count(*) FROM oc_users')"
+
+		if [[ "${table_count:-0}" -lt 50 ]]; then
+			echo "Restored database has only $table_count tables; expected a full Nextcloud schema." >&2
+			exit 1
+		fi
+		echo "Restored database: $table_count tables, $user_count users."
+
+		echo "Checking the restored data volume..."
+		data_files="$(docker run --rm -v "${project}-data":/data alpine sh -c 'find /data -type f | wc -l')"
+		if [[ "${data_files:-0}" -lt 1 ]]; then
+			echo "The restored data volume is empty." >&2
+			exit 1
+		fi
+		echo "Restored data volume: $data_files files."
+
+		echo "Restore verification succeeded for $archive."
+	)
+}
+
 case "$1" in
 	up)
 		export ARTIZ_HOME_TLS=0
@@ -224,9 +546,6 @@ case "$1" in
 		docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" --profile tls ps
 		;;
 	doctor)
-		compose() {
-			docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" --profile tls "$@"
-		}
 		# occ prints PCNTL notices on stdout in this image; drop them from reports.
 		occ_report() {
 			compose exec -T -u www-data nextcloud-pg php occ "$@" 2>/dev/null \
@@ -280,6 +599,23 @@ case "$1" in
 		compose exec -T -u www-data nextcloud-pg sh -c \
 			'tail -n 200 /var/www/html/data/nextcloud.log 2>/dev/null | grep -c "\"level\":3" || true' 2>/dev/null \
 			| sed 's/^/error entries in the last 200 log lines: /' || echo "log unavailable"
+		;;
+	backup)
+		create_backup "${2:-$ROOT/backups}"
+		;;
+	restore)
+		if [[ -z "${2:-}" ]]; then
+			echo "Usage: ./artiz-home.sh restore <archive.tar.gz>" >&2
+			exit 2
+		fi
+		restore_backup "$2"
+		;;
+	restore-verify)
+		if [[ -z "${2:-}" ]]; then
+			echo "Usage: ./artiz-home.sh restore-verify <archive.tar.gz>" >&2
+			exit 2
+		fi
+		restore_verify "$2"
 		;;
 	mail-test)
 		recipient="${2:-}"

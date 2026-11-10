@@ -129,7 +129,6 @@ available separately and is not required for this integration.
 ## Operations
 
 ```sh
-```sh
 ./artiz-home.sh status
 ./artiz-home.sh doctor
 ./artiz-home.sh logs
@@ -159,7 +158,34 @@ Admin Cockpit and Registration declare compatibility only through Nextcloud 35
 and are enabled with `--force` on this Nextcloud 36 development checkout. Startup
 prints a warning for each. The apps work today but are not covered by upstream
 support; revisit them when newer releases declare Nextcloud 36 compatibility.
+
+### Backup and restore
+
+```sh
+./artiz-home.sh backup              # writes to ./backups
+./artiz-home.sh backup /mnt/backup  # explicit target directory
+./artiz-home.sh restore-verify ./backups/artiz-home-20260101T000000Z.tar.gz
+./artiz-home.sh restore ./backups/artiz-home-20260101T000000Z.tar.gz
 ```
+
+`backup` dumps the database with `pg_dump` and archives the `artiz-home-config`
+and `artiz-home-data` volumes, together with a copy of `.env.personal` and the
+database connection settings from `config.php`. The archive contains
+`SHA256SUMS`; `restore` and `restore-verify` refuse an archive whose checksums,
+gzip streams or tar members are damaged.
+
+Backups are named `artiz-home-<UTC timestamp>.tar.gz` and rotated: the newest
+`ARTIZ_BACKUP_KEEP` files stay in the target directory (default 7). Archives
+contain credentials and file contents, so keep the directory private and store
+a copy off the machine.
+
+`restore-verify` unpacks the archive into temporary volumes and a throwaway
+PostgreSQL container, loads the dump and checks that the schema and file tree
+are intact. It never touches the running instance, so run it after every backup
+that matters. `restore` replaces the current database and both volumes; it stops
+the application containers first, recreates the database with the original owner
+role, and starts the containers again when it finishes. Sign in and run
+`./artiz-home.sh doctor` afterwards.
 
 `stop` and `down` preserve all named volumes. Do not remove the volumes if you
 need the stored files, database, or configuration. Back up the `artiz-home-data`,
