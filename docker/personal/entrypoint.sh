@@ -40,6 +40,15 @@ if [ ! -f config/config.php ]; then
 		"${ARTIZ_HOME_NAME:-artiz.home}"
 fi
 
+runuser -u www-data -- php occ app:disable \
+	dashboard weather_status files_reminders user_status contactsinteraction \
+	systemtags webhook_listeners federation sharebymail
+runuser -u www-data -- php occ config:system:set appstoreenabled \
+	--type=boolean --value=false
+runuser -u www-data -- php occ config:app:set core appstore_link_shown \
+	--type=boolean --value=false
+runuser -u www-data -- php occ config:system:set defaultapp --value=files
+
 if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'mail_importer:'; then
 	runuser -u www-data -- php occ app:enable mail_importer
 fi

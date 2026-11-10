@@ -6,6 +6,15 @@
 .vscode
 node_modules
 **/node_modules
+apps/contactsinteraction
+apps/dashboard
+apps/federation
+apps/files_reminders
+apps/sharebymail
+apps/systemtags
+apps/user_status
+apps/weather_status
+apps/webhook_listeners
 tests
 **/tests
 data
