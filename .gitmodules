@@ -13,3 +13,6 @@
 [submodule "apps/admincockpit"]
 	path = apps/admincockpit
 	url = https://github.com/ArtizHub/artiz.admin-cockpit.git
+[submodule "apps/circles"]
+	path = apps/circles
+	url = https://github.com/nextcloud/circles.git

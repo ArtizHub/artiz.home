@@ -56,15 +56,16 @@ The LAN mode binds port 80 to the selected LAN interface and uses unencrypted HT
 Use it only on a trusted private network; do not expose it directly to the
 Internet. Port 80 must not already be in use on the server.
 
-The importer, laboratory results, Photos, Admin Cockpit, and Registration apps
-are enabled automatically. Admin Cockpit and Registration currently declare
-compatibility only through Nextcloud 35, so startup forces them on this
-Nextcloud 36 development checkout; compatibility is not guaranteed. Registration
-enables public self-sign-up by email, so configure outgoing mail in the
-administration settings before relying on sign-up. The PHP IMAP extension is
-installed for both the web and cron runtimes. The instance is configured to run
-background jobs through the included five-minute cron worker. Open
-**Personal settings → Mail importer** to configure mailboxes.
+The importer, laboratory results, Teams, Photos, Admin Cockpit, and Registration
+apps are enabled automatically. Teams is the official `circles` app. Admin
+Cockpit and Registration currently declare compatibility only through
+Nextcloud 35, so startup forces them on this Nextcloud 36 development checkout;
+compatibility is not guaranteed. Registration enables public self-sign-up by
+email, so configure outgoing mail in the administration settings before relying
+on sign-up. The PHP IMAP extension is installed for both the web and cron
+runtimes. The instance is configured to run background jobs through the
+included five-minute cron worker. Open **Personal settings → Mail importer** to
+configure mailboxes.
 
 The personal image omits Dashboard, Weather Status, File reminders, User status,
 Contacts interaction, System tags, Webhook listeners, Federation, and Share by

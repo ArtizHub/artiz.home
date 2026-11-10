@@ -22,6 +22,7 @@ node_modules/
 !/apps/appstore
 !/apps/cloud_federation_api
 !/apps/comments
+!/apps/circles
 !/apps/contactsinteraction
 !/apps/dashboard
 !/apps/dav

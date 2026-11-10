@@ -41,17 +41,18 @@ if ! command -v docker >/dev/null 2>&1 || ! docker compose version >/dev/null 2>
 	exit 1
 fi
 
-if [[ "$1" == "up" ]] && {
+if [[ "$1" == "up" || "$1" == "up-lan" ]] && {
 	[[ ! -f "$ROOT/3rdparty/autoload.php" ]] ||
+	[[ ! -f "$ROOT/apps/circles/appinfo/info.xml" ]] ||
 	[[ ! -f "$ROOT/apps/photos/appinfo/info.xml" ]] ||
 	[[ ! -f "$ROOT/apps/registration/appinfo/info.xml" ]] ||
 	[[ ! -f "$ROOT/apps/admincockpit/appinfo/info.xml" ]]
 }; then
 	echo "Initializing the required source and app submodules..."
-	git -C "$ROOT" submodule update --init 3rdparty apps/photos apps/registration apps/admincockpit
+	git -C "$ROOT" submodule update --init 3rdparty apps/circles apps/photos apps/registration apps/admincockpit
 fi
 
-if [[ "$1" == "up" ]] && [[ ! -f "$ROOT/../artiz.mail-importer/appinfo/info.xml" ]]; then
+if [[ "$1" == "up" || "$1" == "up-lan" ]] && [[ ! -f "$ROOT/../artiz.mail-importer/appinfo/info.xml" ]]; then
 	echo "The mail importer checkout is missing. Place artiz.mail-importer next to artiz.home." >&2
 	exit 1
 fi
