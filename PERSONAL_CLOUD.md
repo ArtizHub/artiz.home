@@ -29,8 +29,9 @@ inside the same `artiz.nodes` directory.
    ./artiz-home.sh up
    ```
 
-   The script initializes the required `3rdparty` Git submodule on first use
-   and builds the runtime image from this checkout.
+   The script initializes the required `3rdparty` and private app Git
+   submodules on first use, then builds the runtime image from this checkout.
+   GitHub access to the ArtizHub app repositories is required.
 4. Open <http://127.0.0.1:8080> and sign in with the administrator account
    configured in `.env.personal`.
 
@@ -40,10 +41,15 @@ reverse proxy, and update `ARTIZ_HOME_URL` and `ARTIZ_HOME_TRUSTED_DOMAIN`.
 The instance name and product name are set to `artiz.home`; technical
 references in the source and upstream documentation are intentionally kept.
 
-The importer and laboratory results app are enabled automatically. The PHP
-IMAP extension is installed for both the web and cron runtimes. The instance
-is configured to run background jobs through the included five-minute cron
-worker. Open **Personal settings → Mail importer** to configure mailboxes.
+The importer, laboratory results, Photos, Admin Cockpit, and Registration apps
+are enabled automatically. Admin Cockpit and Registration currently declare
+compatibility only through Nextcloud 35, so startup forces them on this
+Nextcloud 36 development checkout; compatibility is not guaranteed. Registration
+enables public self-sign-up by email, so configure outgoing mail in the
+administration settings before relying on sign-up. The PHP IMAP extension is
+installed for both the web and cron runtimes. The instance is configured to run
+background jobs through the included five-minute cron worker. Open
+**Personal settings → Mail importer** to configure mailboxes.
 
 The **Результаты анализов** app is available to signed-in users from the
 Nextcloud app menu. Each person chooses a PDF folder in their own files;

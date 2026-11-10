@@ -39,9 +39,14 @@ if ! command -v docker >/dev/null 2>&1 || ! docker compose version >/dev/null 2>
 	exit 1
 fi
 
-if [[ "$1" == "up" ]] && [[ ! -f "$ROOT/3rdparty/autoload.php" ]]; then
-	echo "Initializing the required 3rdparty submodule..."
-	git -C "$ROOT" submodule update --init 3rdparty
+if [[ "$1" == "up" ]] && {
+	[[ ! -f "$ROOT/3rdparty/autoload.php" ]] ||
+	[[ ! -f "$ROOT/apps/photos/appinfo/info.xml" ]] ||
+	[[ ! -f "$ROOT/apps/registration/appinfo/info.xml" ]] ||
+	[[ ! -f "$ROOT/apps/admincockpit/appinfo/info.xml" ]]
+}; then
+	echo "Initializing the required source and app submodules..."
+	git -C "$ROOT" submodule update --init 3rdparty apps/photos apps/registration apps/admincockpit
 fi
 
 if [[ "$1" == "up" ]] && [[ ! -f "$ROOT/../artiz.mail-importer/appinfo/info.xml" ]]; then

@@ -46,6 +46,15 @@ fi
 if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'lab_results:'; then
 	runuser -u www-data -- php occ app:enable lab_results
 fi
+if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'admincockpit:'; then
+	runuser -u www-data -- php occ app:enable admincockpit --force
+fi
+if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'registration:'; then
+	runuser -u www-data -- php occ app:enable registration --force
+fi
+if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'photos:'; then
+	runuser -u www-data -- php occ app:enable photos
+fi
 runuser -u www-data -- php occ config:system:set artiz_lab_parser_url \
 	--value="${ARTIZ_LAB_PARSER_URL:-http://lab-parser:8000}"
 

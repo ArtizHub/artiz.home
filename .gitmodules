@@ -4,3 +4,12 @@
 [submodule "3rdparty"]
 	path = 3rdparty
 	url = https://github.com/nextcloud/3rdparty.git
+[submodule "apps/photos"]
+	path = apps/photos
+	url = https://github.com/ArtizHub/artiz.photos.git
+[submodule "apps/registration"]
+	path = apps/registration
+	url = https://github.com/ArtizHub/artiz.registration.git
+[submodule "apps/admincockpit"]
+	path = apps/admincockpit
+	url = https://github.com/ArtizHub/artiz.admin-cockpit.git

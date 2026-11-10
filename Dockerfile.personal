@@ -1,5 +1,7 @@
 FROM php:8.3-apache-bookworm
 
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+
 RUN apt-get update \
 	&& apt-get install -y --no-install-recommends \
 		libfreetype6-dev \
@@ -13,7 +15,7 @@ RUN apt-get update \
 		libzip-dev \
 	&& docker-php-ext-configure gd --with-freetype --with-jpeg \
 	&& docker-php-ext-configure imap --with-kerberos --with-imap-ssl \
-	&& docker-php-ext-install -j"$(nproc)" gd imap intl pdo_pgsql zip \
+	&& docker-php-ext-install -j"$(nproc)" exif gd imap intl pdo_pgsql zip \
 	&& pecl install apcu \
 	&& docker-php-ext-enable apcu \
 	&& a2enmod dir env headers mime rewrite \
@@ -28,6 +30,9 @@ COPY --chown=www-data:www-data . /var/www/html/
 COPY docker/personal/000-default.conf /etc/apache2/sites-available/000-default.conf
 COPY docker/personal/entrypoint.sh /usr/local/bin/artiz-home-entrypoint
 COPY docker/personal/cron-entrypoint.sh /usr/local/bin/artiz-home-cron-entrypoint
+
+RUN COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --no-progress --working-dir=/var/www/html/apps/photos \
+	&& chown -R www-data:www-data /var/www/html/apps/admincockpit /var/www/html/apps/registration /var/www/html/apps/photos
 
 RUN mkdir -p /usr/local/share/artiz-home/config /var/www/html/data \
 	&& cp -a /var/www/html/config/. /usr/local/share/artiz-home/config/ \
