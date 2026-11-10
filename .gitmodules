@@ -16,3 +16,6 @@
 [submodule "apps/circles"]
 	path = apps/circles
 	url = https://github.com/nextcloud/circles.git
+[submodule "apps/groupfolders"]
+	path = apps/groupfolders
+	url = https://github.com/nextcloud/groupfolders.git

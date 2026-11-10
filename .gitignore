@@ -30,6 +30,7 @@ node_modules/
 !/apps/federation
 !/apps/federatedfilesharing
 !/apps/files
+!/apps/groupfolders
 !/apps/files_external
 !/apps/files_reminders
 !/apps/files_sharing

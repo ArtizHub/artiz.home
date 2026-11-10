@@ -11,6 +11,10 @@ if [ ! -f apps/circles/appinfo/info.xml ]; then
 	echo "The Teams app submodule is missing. Run: git submodule update --init apps/circles" >&2
 	exit 1
 fi
+if [ ! -f apps/groupfolders/appinfo/info.xml ]; then
+	echo "The Group folders app submodule is missing. Run: git submodule update --init apps/groupfolders" >&2
+	exit 1
+fi
 if [ ! -f apps/mail_importer/appinfo/info.xml ]; then
 	echo "The mail importer checkout is missing. Place artiz.mail-importer next to artiz.home." >&2
 	exit 1
@@ -70,6 +74,9 @@ if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'photos:'; then
 fi
 if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'circles:'; then
 	runuser -u www-data -- php occ app:enable circles
+fi
+if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'groupfolders:'; then
+	runuser -u www-data -- php occ app:enable groupfolders
 fi
 runuser -u www-data -- php occ config:system:set artiz_lab_parser_url \
 	--value="${ARTIZ_LAB_PARSER_URL:-http://lab-parser:8000}"
