@@ -16,6 +16,9 @@ services:
       ARTIZ_HOME_NAME: ${ARTIZ_HOME_NAME:-artiz.home}
       ARTIZ_HOME_TRUSTED_DOMAIN: ${ARTIZ_HOME_TRUSTED_DOMAIN:-127.0.0.1:8080}
       ARTIZ_HOME_URL: ${ARTIZ_HOME_URL:-http://127.0.0.1:8080}
+      ARTIZ_HOME_TLS: ${ARTIZ_HOME_TLS:-0}
+      ARTIZ_HOME_DOMAIN: ${ARTIZ_HOME_DOMAIN:-}
+      ARTIZ_HOME_PROXY_NETWORK: ${ARTIZ_HOME_PROXY_NETWORK:-172.31.240.0/24}
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env.personal}
       POSTGRES_HOST: db
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.personal}
@@ -38,6 +41,29 @@ services:
         read_only: true
         bind:
           create_host_path: false
+    networks:
+      - default
+      - proxy
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    profiles: ["tls"]
+    depends_on:
+      - nextcloud-pg
+    environment:
+      ARTIZ_HOME_DOMAIN: ${ARTIZ_HOME_DOMAIN:-localhost}
+      ARTIZ_HOME_ACME_EMAIL: ${ARTIZ_HOME_ACME_EMAIL:-}
+    command: ["caddy", "run", "--config", "/etc/caddy/${ARTIZ_HOME_CADDY_CONFIG:-Caddyfile}", "--adapter", "caddyfile"]
+    ports:
+      - "${ARTIZ_HOME_TLS_BIND_ADDRESS:-0.0.0.0}:80:80"
+      - "${ARTIZ_HOME_TLS_BIND_ADDRESS:-0.0.0.0}:443:443"
+    volumes:
+      - ./docker/personal:/etc/caddy:ro
+      - artiz-home-caddy-data:/data
+      - artiz-home-caddy-config:/config
+    networks:
+      - proxy
 
   lab-parser:
     image: artiz-lab-parser:local
@@ -95,6 +121,11 @@ services:
 networks:
   default:
     name: nextcloud-pg-net
+  proxy:
+    name: artiz-home-proxy
+    ipam:
+      config:
+        - subnet: ${ARTIZ_HOME_PROXY_NETWORK:-172.31.240.0/24}
 
 volumes:
   artiz-home-config:
@@ -103,3 +134,7 @@ volumes:
     name: artiz-home-data
   artiz-home-db:
     name: artiz-home-db
+  artiz-home-caddy-data:
+    name: artiz-home-caddy-data
+  artiz-home-caddy-config:
+    name: artiz-home-caddy-config

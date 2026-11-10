@@ -57,6 +57,28 @@ The LAN mode binds port 80 to the selected LAN interface and uses unencrypted HT
 Use it only on a trusted private network; do not expose it directly to the
 Internet. Port 80 must not already be in use on the server.
 
+### Publish over HTTPS
+
+Set `ARTIZ_HOME_DOMAIN` to a DNS name that resolves to this host and
+`ARTIZ_HOME_ACME_EMAIL` to an address used for the ACME account, then run:
+
+```sh
+./artiz-home.sh up-tls
+```
+
+Caddy terminates TLS on ports 80 and 443, obtains a certificate for the domain,
+redirects HTTP to HTTPS and sends `Strict-Transport-Security`. It forwards
+requests to Nextcloud over a private proxy network. Nextcloud is configured
+with `overwritehost`, `overwriteprotocol=https`, `forwarded_for_headers` and a
+`trusted_proxies` entry for that network, so generated URLs and client
+addresses are correct behind the proxy. The application port itself stays
+bound to loopback.
+
+Ports 80 and 443 must be reachable from the internet, and the domain must
+already point at the host, for certificate issuance to succeed. To test the
+setup without a public domain, set `ARTIZ_HOME_CADDY_CONFIG=Caddyfile.internal`
+to use Caddy's local CA and trust the generated root certificate on the client.
+
 The importer, laboratory results, Teams, Group folders, Photos, Admin Cockpit,
 and Registration apps are enabled automatically. Teams is the official
 `circles` app. Admin Cockpit and Registration currently declare compatibility

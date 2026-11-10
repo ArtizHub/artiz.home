@@ -48,6 +48,52 @@ if [ ! -f config/config.php ]; then
 		"${ARTIZ_HOME_NAME:-artiz.home}"
 fi
 
+if [ "${ARTIZ_HOME_TLS:-0}" = "1" ]; then
+	if [ -z "${ARTIZ_HOME_DOMAIN:-}" ]; then
+		echo "ARTIZ_HOME_DOMAIN is required for the TLS setup." >&2
+		exit 1
+	fi
+	runuser -u www-data -- php occ config:system:set overwritehost \
+		--value="$ARTIZ_HOME_DOMAIN"
+	runuser -u www-data -- php occ config:system:set overwriteprotocol \
+		--value=https
+	runuser -u www-data -- php occ config:system:set overwrite.cli.url \
+		--value="https://$ARTIZ_HOME_DOMAIN"
+	runuser -u www-data -- php occ config:system:set forwarded_for_headers 0 \
+		--value=HTTP_X_FORWARDED_FOR
+	runuser -u www-data -- php occ config:system:set trusted_proxies 0 \
+		--value="${ARTIZ_HOME_PROXY_NETWORK:-172.31.240.0/24}"
+
+	existing_domains="$(runuser -u www-data -- php occ --no-warnings config:system:get trusted_domains --output=json 2>/dev/null || printf '[]')"
+	domain_index="$(printf '%s' "$existing_domains" | runuser -u www-data -- php -r '
+		$domains = json_decode(stream_get_contents(STDIN), true);
+		if (!is_array($domains)) {
+			$domains = [];
+		}
+		$wanted = getenv("ARTIZ_HOME_DOMAIN");
+		foreach ($domains as $domain) {
+			if ($domain === $wanted) {
+				echo "existing";
+				exit;
+			}
+		}
+		$index = 0;
+		while (array_key_exists($index, $domains)) {
+			$index++;
+		}
+		echo $index;
+	')"
+	if [ "$domain_index" != "existing" ]; then
+		runuser -u www-data -- php occ config:system:set trusted_domains "$domain_index" \
+			--value="$ARTIZ_HOME_DOMAIN"
+	fi
+else
+	runuser -u www-data -- php occ config:system:delete overwritehost >/dev/null 2>&1 || true
+	runuser -u www-data -- php occ config:system:delete overwriteprotocol >/dev/null 2>&1 || true
+	runuser -u www-data -- php occ config:system:delete forwarded_for_headers >/dev/null 2>&1 || true
+	runuser -u www-data -- php occ config:system:delete trusted_proxies >/dev/null 2>&1 || true
+fi
+
 runuser -u www-data -- php occ app:disable \
 	dashboard weather_status files_reminders user_status contactsinteraction \
 	systemtags webhook_listeners federation sharebymail

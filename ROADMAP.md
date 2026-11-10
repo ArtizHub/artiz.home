@@ -64,9 +64,11 @@
 
 ### Безопасность и публикация
 
-- [ ] TLS-терминация: reverse proxy в Compose с автоматическим сертификатом,
+- [x] TLS-терминация: reverse proxy в Compose с автоматическим сертификатом,
       `overwritehost`, `overwriteprotocol=https`, `forwarded_for_headers`,
       HSTS и `trusted_domains`; прямой порт только на loopback.
+      Caddy в профиле `tls`, команда `./artiz-home.sh up-tls`; проверено на
+      изолированном стеке с локальным CA: HTTPS, HSTS и редирект с HTTP.
 - [ ] Закрыть публичную регистрацию: `admin_approval_required`, allowlist
       доменов email, обязательная верификация; настроить SMTP и проверить
       доставку писем.

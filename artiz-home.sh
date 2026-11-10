@@ -7,9 +7,11 @@ COMPOSE_FILE="$ROOT/compose.personal.yaml"
 
 usage() {
 	cat <<'EOF'
-Usage: ./artiz-home.sh <up|up-lan|stop|down|logs|status> [LAN_IP]
+Usage: ./artiz-home.sh <up|up-tls|up-lan|stop|down|logs|status> [DOMAIN|LAN_IP]
 
-  up      Build and start artiz.home, the mail importer, and PostgreSQL
+  up      Build and start artiz.home locally at http://127.0.0.1:8080
+  up-tls  Publish artiz.home over HTTPS through the Caddy reverse proxy
+          DOMAIN overrides ARTIZ_HOME_DOMAIN from .env.personal
   up-lan  Publish artiz.home on LAN at http://artiz.home:80
           Optional LAN_IP overrides automatic IP detection
   stop    Stop containers and keep all data
@@ -19,7 +21,7 @@ Usage: ./artiz-home.sh <up|up-lan|stop|down|logs|status> [LAN_IP]
 EOF
 }
 
-if [[ $# -lt 1 || $# -gt 2 || ( $# -eq 2 && "$1" != "up-lan" ) ]]; then
+if [[ $# -lt 1 || $# -gt 2 || ( $# -eq 2 && "$1" != "up-lan" && "$1" != "up-tls" ) ]]; then
 	usage >&2
 	exit 2
 fi
@@ -41,7 +43,7 @@ if ! command -v docker >/dev/null 2>&1 || ! docker compose version >/dev/null 2>
 	exit 1
 fi
 
-if [[ "$1" == "up" || "$1" == "up-lan" ]] && {
+if [[ "$1" == "up" || "$1" == "up-tls" || "$1" == "up-lan" ]] && {
 	[[ ! -f "$ROOT/3rdparty/autoload.php" ]] ||
 	[[ ! -f "$ROOT/apps/circles/appinfo/info.xml" ]] ||
 	[[ ! -f "$ROOT/apps/groupfolders/appinfo/info.xml" ]] ||
@@ -54,7 +56,7 @@ if [[ "$1" == "up" || "$1" == "up-lan" ]] && {
 	git -C "$ROOT" submodule update --init 3rdparty apps/circles apps/groupfolders apps/photos apps/registration apps/admincockpit apps/lab_results
 fi
 
-if [[ "$1" == "up" || "$1" == "up-lan" ]] && [[ ! -f "$ROOT/../artiz.mail-importer/appinfo/info.xml" ]]; then
+if [[ "$1" == "up" || "$1" == "up-tls" || "$1" == "up-lan" ]] && [[ ! -f "$ROOT/../artiz.mail-importer/appinfo/info.xml" ]]; then
 	echo "The mail importer checkout is missing. Place artiz.mail-importer next to artiz.home." >&2
 	exit 1
 fi
@@ -118,8 +120,39 @@ check_lan_credentials() {
 
 case "$1" in
 	up)
+		export ARTIZ_HOME_TLS=0
 		docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up --detach --build
 		printf 'artiz.home and the mail importer are available at %s\n' "$(grep '^ARTIZ_HOME_URL=' "$ENV_FILE" | cut -d= -f2-)"
+		;;
+	up-tls)
+		domain="${2:-$(grep '^ARTIZ_HOME_DOMAIN=' "$ENV_FILE" | cut -d= -f2-)}"
+		if [[ -z "$domain" ]]; then
+			echo "Set ARTIZ_HOME_DOMAIN in .env.personal or pass a domain: ./artiz-home.sh up-tls home.example.org" >&2
+			exit 1
+		fi
+		if [[ ! "$domain" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ ]]; then
+			echo "Invalid domain name: $domain" >&2
+			exit 2
+		fi
+
+		caddy_config="$(grep '^ARTIZ_HOME_CADDY_CONFIG=' "$ENV_FILE" | cut -d= -f2-)"
+		caddy_config="${caddy_config:-Caddyfile}"
+		acme_email="$(grep '^ARTIZ_HOME_ACME_EMAIL=' "$ENV_FILE" | cut -d= -f2-)"
+		if [[ "$caddy_config" != "Caddyfile.internal" && -z "$acme_email" ]]; then
+			echo "Set ARTIZ_HOME_ACME_EMAIL in .env.personal to obtain public certificates." >&2
+			echo "For a local test with Caddy's own CA set ARTIZ_HOME_CADDY_CONFIG=Caddyfile.internal." >&2
+			exit 1
+		fi
+
+		export ARTIZ_HOME_TLS=1
+		export ARTIZ_HOME_DOMAIN="$domain"
+		export ARTIZ_HOME_CADDY_CONFIG="$caddy_config"
+		export ARTIZ_HOME_TRUSTED_DOMAIN="$domain"
+		export ARTIZ_HOME_URL="https://$domain"
+
+		docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" --profile tls up --detach --build
+		printf 'artiz.home is available at https://%s\n' "$domain"
+		printf 'Ports 80 and 443 must be reachable from the internet for certificate issuance.\n'
 		;;
 	up-lan)
 		lan_ip="${2:-$(detect_lan_ip)}"
@@ -129,6 +162,7 @@ case "$1" in
 		fi
 		check_lan_credentials
 
+		export ARTIZ_HOME_TLS=0
 		export ARTIZ_HOME_BIND_ADDRESS="$lan_ip"
 		export ARTIZ_HOME_HTTP_PORT=80
 		export ARTIZ_HOME_TRUSTED_DOMAIN=artiz.home
@@ -169,16 +203,16 @@ case "$1" in
 		printf 'This publishes HTTP port 80 to the LAN without TLS; use only on a trusted network.\n'
 		;;
 	stop)
-		docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" stop
+		docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" --profile tls stop
 		;;
 	down)
-		docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" down
+		docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" --profile tls down
 		;;
 	logs)
-		docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" logs --follow
+		docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" --profile tls logs --follow
 		;;
 	status)
-		docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" ps
+		docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" --profile tls ps
 		;;
 	*)
 		usage >&2

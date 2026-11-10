@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 ArtizHub contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Public TLS termination. Caddy obtains and renews a certificate from the
+# configured ACME account for ARTIZ_HOME_DOMAIN and forwards requests to the
+# Nextcloud container over the private proxy network.
+
+{
+	email {$ARTIZ_HOME_ACME_EMAIL}
+}
+
+{$ARTIZ_HOME_DOMAIN} {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	reverse_proxy nextcloud-pg:80
+}

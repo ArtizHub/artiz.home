@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 ArtizHub contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# TLS termination with Caddy's local CA. Use for testing a domain that is not
+# reachable from the internet; clients must trust the generated root
+# certificate.
+
+{$ARTIZ_HOME_DOMAIN} {
+	tls internal
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	reverse_proxy nextcloud-pg:80
+}
