@@ -129,8 +129,17 @@
 
 ### Инженерная база
 
-- [ ] CI для `artiz.mail-importer`: php lint, php-cs-fixer, PHPUnit на
+- [x] CI для `artiz.mail-importer`: php lint, php-cs-fixer, PHPUnit на
       Nextcloud-образе, REUSE.
+      Тесты переведены на пакет `nextcloud/ocp` (стабы публичного API),
+      поэтому полный checkout Nextcloud не нужен: `composer install` и
+      `vendor/bin/phpunit` достаточно. Workflow `.github/workflows/ci.yml`
+      содержит четыре job: php lint, php-cs-fixer через
+      `nextcloud/coding-standard`, PHPUnit на PHP 8.3 и 8.4, REUSE.
+      Локально проверено: 16 тестов, 44 assertions на 8.3 и 8.4, стиль без
+      замечаний, REUSE 39/39. Попутно исправлен `MailboxStatusWidgetTest`:
+      `willReturnMap` не срабатывал, потому что PHPUnit подставляет
+      дефолтные аргументы мока перед сопоставлением.
 - [ ] CI для `artiz.lab`: ruff, unittest, сборка `Dockerfile.worker`,
       smoke-тесты `/health` и `/parse` на фикстуре PDF.
 - [ ] Тесты `artiz.lab-results`: интеграционные тесты API и
