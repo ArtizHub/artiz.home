@@ -174,9 +174,19 @@
       проверено: стиль без замечаний, `php -l` чист, 46 тестов
       (187 assertions) на sqlite и PostgreSQL, 27 vitest-тестов, REUSE 31/31.
       Коммит `38f4832`.
-- [ ] Релизы: semver и CHANGELOG для `artiz.lab-results`, `mail_importer` и
+- [x] Релизы: semver и CHANGELOG для `artiz.lab-results`, `mail_importer` и
       `artiz.lab`; синхронизация версии `info.xml` с git-тегом, tarball и
       обновление gitlink подмодуля в `artiz.home` по тегу.
+      `scripts/release.sh <app> <version>` поднимает версию в манифесте,
+      переносит раздел `[Unreleased]` в датированный, коммитит, ставит тег
+      `v<version>` и собирает архив в `../artiz.releases`; `--push` отправляет
+      коммит и тег, `--dry-run` показывает план. В каждом репозитории добавлен
+      `CHANGELOG.md` по Keep a Changelog и job `Release version`, который на
+      теге сверяет версию манифеста с тегом. Версия в `appinfo/info.xml`
+      (для `artiz.lab` — `pyproject.toml`) объявлена источником истины.
+      Первые релизы: `artiz.lab-results` `v1.0.0`, `mail_importer` `v1.0.13`,
+      `artiz.lab` `v0.1.0`. Архивы 33, 41 и 39 КБ: dev-файлы исключены,
+      верхний каталог совпадает с id приложения.
 
 ### Функциональность lab_results
 
