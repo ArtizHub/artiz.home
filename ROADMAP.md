@@ -140,8 +140,16 @@
       замечаний, REUSE 39/39. Попутно исправлен `MailboxStatusWidgetTest`:
       `willReturnMap` не срабатывал, потому что PHPUnit подставляет
       дефолтные аргументы мока перед сопоставлением.
-- [ ] CI для `artiz.lab`: ruff, unittest, сборка `Dockerfile.worker`,
+- [x] CI для `artiz.lab`: ruff, unittest, сборка `Dockerfile.worker`,
       smoke-тесты `/health` и `/parse` на фикстуре PDF.
+      `.github/workflows/ci.yml`: ruff по правилам из `pyproject.toml`, 55
+      тестов на Python 3.12, сборка `Dockerfile.worker` и smoke-проверки
+      контракта (`/health` без секрета, `401` без Bearer, измерения с
+      токеном, отказ старта без `ARTIZ_LAB_TOKEN`), REUSE. PDF для smoke-теста
+      генерирует `scripts/sample_pdf.py`, потому что тесты строят фикстуры
+      в памяти и не являются импортируемым пакетом. Локально проверено:
+      ruff чист, 55 тестов проходят, образ собирается, все четыре
+      smoke-проверки дают ожидаемый результат, REUSE 20/20.
 - [ ] Тесты `artiz.lab-results`: интеграционные тесты API и
       `LabResultsService` на реальной БД, vitest для чистых функций
       `charts.js`.
