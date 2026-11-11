@@ -1,6 +1,12 @@
-FROM php:8.3-apache-bookworm
+# Base images are pinned by digest. Update the digests together with
+# compose.personal.yaml and document the change in PERSONAL_CLOUD.md.
+ARG PHP_IMAGE=php:8.3-apache-bookworm@sha256:a14446c32a3c8aeb9b4dac7fb73b03dfd8006e670d9b43ea7947e4030d3cbae6
+ARG COMPOSER_IMAGE=composer:2@sha256:ca11f643d7791ebdd90a34fc20caf11380d434007ae539a9ea75cd9212e13dca
 
-COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+FROM ${COMPOSER_IMAGE} AS composer
+FROM ${PHP_IMAGE}
+
+COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 
 RUN apt-get update \
 	&& apt-get install -y --no-install-recommends \

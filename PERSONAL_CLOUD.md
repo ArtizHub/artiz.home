@@ -218,8 +218,65 @@ need the stored files, database, or configuration. Back up the `artiz-home-data`
 `artiz-home-db`, and `artiz-home-config` volumes before upgrading or moving the
 instance.
 
-After updating this checkout, run `./artiz-home.sh up` to rebuild and restart
-the image. Check the logs and sign in before deleting any old image or backup.
+### Updating
+
+```sh
+git pull
+./artiz-home.sh upgrade
+```
+
+`upgrade` runs the whole procedure in order: it writes a backup and prints the
+archive path as the rollback point, keeps the current publication mode (the same
+host binding and TLS settings the container runs with), enters maintenance mode,
+rebuilds the images, recreates the containers, leaves maintenance mode and runs
+`occ upgrade`. The upgrade command enables and disables maintenance mode itself
+around the database migration, which is why the mode is turned off right before
+it. Finally the script waits until `status.php` answers again.
+
+If any step fails, the script stops and prints the command that restores the
+rollback archive. A failed upgrade leaves the instance in maintenance mode on
+purpose, so users do not see a half-migrated database.
+
+Roll back after a failed upgrade:
+
+```sh
+git checkout <previous commit>
+./artiz-home.sh restore /path/to/artiz-home-<timestamp>.tar.gz
+./artiz-home.sh up
+```
+
+The `up` call is required after `restore`, because the code in the image must
+match the restored database.
+
+### Pinned images
+
+Base images are pinned by digest, so a rebuild does not silently pull a new
+upstream release:
+
+| Image | Pinned in |
+| --- | --- |
+| `php:8.3-apache-bookworm` | `Dockerfile.personal` (`PHP_IMAGE`), `compose.personal.yaml` |
+| `composer:2` | `Dockerfile.personal` (`COMPOSER_IMAGE`), `compose.personal.yaml` |
+| `postgres:16-alpine` | `compose.personal.yaml` (`ARTIZ_PG_IMAGE`) |
+| `caddy:2-alpine` | `compose.personal.yaml` (`ARTIZ_CADDY_IMAGE`) |
+| `python:3.12-slim` | `../artiz.lab/Dockerfile.worker` (`PYTHON_IMAGE`), `compose.personal.yaml` |
+| `alpine` | `artiz-home.sh` (`ARTIZ_ALPINE_IMAGE`) |
+
+To update a base image, resolve its current digest, replace the pinned value and
+run `./artiz-home.sh upgrade`:
+
+```sh
+docker buildx imagetools inspect postgres:16-alpine --format '{{json .Manifest.Digest}}'
+```
+
+Every variable can be overridden from the environment for a one-off run, which
+is useful to test a digest before committing it:
+
+```sh
+ARTIZ_PG_IMAGE=postgres:16-alpine@sha256:<new digest> ./artiz-home.sh upgrade
+```
+
+### Development container
 
 The `artiz.home` Dev Container remains available for development. Adminer and
 Mailhog are disabled by default there; enable them explicitly with:

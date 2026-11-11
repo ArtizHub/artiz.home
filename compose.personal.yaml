@@ -4,6 +4,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.personal
+      args:
+        PHP_IMAGE: ${ARTIZ_PHP_IMAGE:-php:8.3-apache-bookworm@sha256:a14446c32a3c8aeb9b4dac7fb73b03dfd8006e670d9b43ea7947e4030d3cbae6}
+        COMPOSER_IMAGE: ${ARTIZ_COMPOSER_IMAGE:-composer:2@sha256:ca11f643d7791ebdd90a34fc20caf11380d434007ae539a9ea75cd9212e13dca}
     restart: unless-stopped
     depends_on:
       db:
@@ -64,7 +67,7 @@ services:
       retries: 3
 
   proxy:
-    image: caddy:2-alpine
+    image: ${ARTIZ_CADDY_IMAGE:-caddy:2-alpine@sha256:78bd35025c7ba85961dd149ae670315129954e77abe2383ac47c89106b35ade9}
     restart: unless-stopped
     profiles: ["tls"]
     depends_on:
@@ -88,6 +91,8 @@ services:
     build:
       context: ../artiz.lab
       dockerfile: Dockerfile.worker
+      args:
+        PYTHON_IMAGE: ${ARTIZ_PYTHON_IMAGE:-python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b}
     restart: unless-stopped
     environment:
       ARTIZ_LAB_TOKEN: ${ARTIZ_LAB_PARSER_TOKEN:?Set ARTIZ_LAB_PARSER_TOKEN in .env.personal}
@@ -98,7 +103,7 @@ services:
       retries: 5
 
   db:
-    image: postgres:16-alpine
+    image: ${ARTIZ_PG_IMAGE:-postgres:16-alpine@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139}
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env.personal}

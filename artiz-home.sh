@@ -4,6 +4,8 @@ set -euo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 ENV_FILE="$ROOT/.env.personal"
 COMPOSE_FILE="$ROOT/compose.personal.yaml"
+# Helper image for volume archives; pinned like the service images.
+ALPINE_IMAGE="${ARTIZ_ALPINE_IMAGE:-alpine@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf}"
 
 usage() {
 	cat <<'EOF'
@@ -19,6 +21,7 @@ Usage: ./artiz-home.sh <command> [argument]
   doctor [--notify]      Check the instance; exit 1 and optionally mail alerts
   mail-test EMAIL        Send a test message through the configured SMTP server
   backup [DIR]           Back up the database, config and data to DIR (default ./backups)
+  upgrade [DIR]          Back up, rebuild, run occ upgrade and verify; DIR defaults to ./backups
   restore ARCHIVE        Replace the current database and volumes from ARCHIVE
   restore-verify ARCHIVE Restore ARCHIVE into temporary volumes and check the result
 
@@ -34,7 +37,7 @@ if [[ $# -lt 1 || $# -gt 2 ]]; then
 fi
 
 case "$1" in
-	up|up-tls|up-lan|stop|down|logs|status|doctor|backup|restore|restore-verify) ;;
+	up|up-tls|up-lan|stop|down|logs|status|doctor|backup|upgrade|restore|restore-verify) ;;
 	mail-test) [[ $# -eq 2 ]] || { usage >&2; exit 2; } ;;
 	*) usage >&2; exit 2 ;;
 esac
@@ -237,11 +240,11 @@ create_backup() {
 		chmod 600 "$workdir/database.env"
 
 		echo "Archiving the config volume..."
-		docker run --rm -v artiz-home-config:/source:ro -v "$workdir":/backup alpine \
+		docker run --rm -v artiz-home-config:/source:ro -v "$workdir":/backup "$ALPINE_IMAGE" \
 			tar -czf /backup/config.tar.gz -C /source .
 
 		echo "Archiving the data volume..."
-		docker run --rm -v artiz-home-data:/source:ro -v "$workdir":/backup alpine \
+		docker run --rm -v artiz-home-data:/source:ro -v "$workdir":/backup "$ALPINE_IMAGE" \
 			tar -czf /backup/data.tar.gz -C /source .
 
 		cp "$ENV_FILE" "$workdir/env.personal"
@@ -358,11 +361,11 @@ restore_backup() {
 			| compose exec -T db psql -v ON_ERROR_STOP=1 -U "$DB_USER" -d "$DB_NAME" --quiet -o /dev/null
 
 		echo "Restoring the config volume..."
-		docker run --rm -v artiz-home-config:/target -v "$workdir":/backup alpine \
+		docker run --rm -v artiz-home-config:/target -v "$workdir":/backup "$ALPINE_IMAGE" \
 			sh -c 'rm -rf /target/* /target/.[!.]* 2>/dev/null; tar -xzf /backup/config.tar.gz -C /target'
 
 		echo "Restoring the data volume..."
-		docker run --rm -v artiz-home-data:/target -v "$workdir":/backup alpine \
+		docker run --rm -v artiz-home-data:/target -v "$workdir":/backup "$ALPINE_IMAGE" \
 			sh -c 'rm -rf /target/* /target/.[!.]* 2>/dev/null; tar -xzf /backup/data.tar.gz -C /target'
 
 		echo "Restore finished. Run ./artiz-home.sh doctor to verify the instance."
@@ -397,10 +400,10 @@ restore_verify() {
 		docker volume create "${project}-db" >/dev/null
 
 		echo "Restoring the config volume..."
-		docker run --rm -v "${project}-config":/target -v "$workdir":/backup alpine \
+		docker run --rm -v "${project}-config":/target -v "$workdir":/backup "$ALPINE_IMAGE" \
 			tar -xzf /backup/config.tar.gz -C /target
 		echo "Restoring the data volume..."
-		docker run --rm -v "${project}-data":/target -v "$workdir":/backup alpine \
+		docker run --rm -v "${project}-data":/target -v "$workdir":/backup "$ALPINE_IMAGE" \
 			tar -xzf /backup/data.tar.gz -C /target
 
 		echo "Starting a temporary database container..."
@@ -408,14 +411,21 @@ restore_verify() {
 			-e POSTGRES_DB="$DB_NAME" \
 			-e POSTGRES_USER="$DB_USER" \
 			-e POSTGRES_PASSWORD="$DB_PASSWORD" \
+			--health-cmd "pg_isready -U $DB_USER -d $DB_NAME" \
+			--health-interval 2s \
+			--health-timeout 3s \
+			--health-retries 30 \
 			-v "${project}-db":/var/lib/postgresql/data \
 			"$db_image" >/dev/null
 
-		for attempt in {1..60}; do
-			if docker exec "$db_container" pg_isready -U "$DB_USER" -d "$DB_NAME" >/dev/null 2>&1; then
+		# initdb starts a temporary server that answers pg_isready before the
+		# real one is ready, so wait for the container health status instead.
+		for attempt in {1..120}; do
+			health="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$db_container" 2>/dev/null || echo missing)"
+			if [[ "$health" == "healthy" ]]; then
 				break
 			fi
-			if [[ "$attempt" -eq 60 ]]; then
+			if [[ "$attempt" -eq 120 ]]; then
 				echo "The temporary database did not become ready." >&2
 				exit 1
 			fi
@@ -439,7 +449,7 @@ restore_verify() {
 		echo "Restored database: $table_count tables, $user_count users."
 
 		echo "Checking the restored data volume..."
-		data_files="$(docker run --rm -v "${project}-data":/data alpine sh -c 'find /data -type f | wc -l')"
+		data_files="$(docker run --rm -v "${project}-data":/data "$ALPINE_IMAGE" sh -c 'find /data -type f | wc -l')"
 		if [[ "${data_files:-0}" -lt 1 ]]; then
 			echo "The restored data volume is empty." >&2
 			exit 1
@@ -448,6 +458,92 @@ restore_verify() {
 
 		echo "Restore verification succeeded for $archive."
 	)
+}
+
+upgrade_stack() {
+	local backup_dir="$1"
+	local archive attempt container_id bind domain
+
+	require_running_stack
+
+	echo "== 1/6 backup =="
+	create_backup "$backup_dir"
+	archive="$(ls -1t "$backup_dir"/artiz-home-*.tar.gz 2>/dev/null | head -1)"
+	if [[ -z "$archive" ]]; then
+		echo "The backup archive was not found; aborting the upgrade." >&2
+		return 1
+	fi
+	echo "Rollback point: $archive"
+
+	# Keep the current publication mode: recreate the container with the same
+	# host binding and TLS settings it runs with now.
+	container_id="$(compose ps -q nextcloud-pg 2>/dev/null || true)"
+	if [[ -n "$container_id" ]]; then
+		bind="$(docker port "$container_id" 80 2>/dev/null | head -1 || true)"
+		if [[ -n "$bind" ]]; then
+			export ARTIZ_HOME_BIND_ADDRESS="${bind%:*}"
+			export ARTIZ_HOME_HTTP_PORT="${bind##*:}"
+		fi
+	fi
+	if compose ps --status running --services 2>/dev/null | grep -qx 'proxy'; then
+		export ARTIZ_HOME_TLS=1
+		domain="$(compose exec -T -u www-data nextcloud-pg php occ --no-warnings config:system:get overwritehost 2>/dev/null || true)"
+		if [[ -n "$domain" ]]; then
+			export ARTIZ_HOME_DOMAIN="$domain"
+			export ARTIZ_HOME_TRUSTED_DOMAIN="$domain"
+			export ARTIZ_HOME_URL="https://$domain"
+		fi
+	fi
+
+	echo "== 2/6 maintenance mode =="
+	compose exec -T -u www-data nextcloud-pg php occ maintenance:mode --on
+
+	echo "== 3/6 building images =="
+	compose build
+
+	echo "== 4/6 recreating containers =="
+	if [[ "${ARTIZ_HOME_TLS:-0}" = "1" ]]; then
+		docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" --profile tls up --detach --no-build
+	else
+		docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up --detach --no-build
+	fi
+
+	for attempt in {1..60}; do
+		if compose exec -T -u www-data nextcloud-pg php occ status >/dev/null 2>&1; then
+			break
+		fi
+		if [[ "$attempt" -eq 60 ]]; then
+			echo "The application container did not become ready; the instance stays in maintenance mode." >&2
+			echo "Inspect the logs, then roll back with: ./artiz-home.sh restore $archive" >&2
+			return 1
+		fi
+		sleep 5
+	done
+
+	# occ upgrade refuses to run while maintenance mode is already on: it
+	# enables and disables the mode itself around the database migration.
+	echo "== 5/6 upgrading the database =="
+	compose exec -T -u www-data nextcloud-pg php occ maintenance:mode --off
+	if ! compose exec -T -u www-data nextcloud-pg php occ upgrade; then
+		echo "occ upgrade failed; the instance stays in maintenance mode." >&2
+		echo "Inspect the logs, then roll back with: ./artiz-home.sh restore $archive" >&2
+		return 1
+	fi
+
+	echo "== 6/6 verifying the instance =="
+	for attempt in {1..60}; do
+		if compose exec -T nextcloud-pg /usr/local/bin/artiz-home-healthcheck >/dev/null 2>&1; then
+			break
+		fi
+		if [[ "$attempt" -eq 60 ]]; then
+			echo "The instance does not answer status.php after the upgrade." >&2
+			echo "Inspect the logs, then roll back with: ./artiz-home.sh restore $archive" >&2
+			return 1
+		fi
+		sleep 5
+	done
+
+	echo "Upgrade finished. Run ./artiz-home.sh doctor to verify the instance."
 }
 
 case "$1" in
@@ -699,6 +795,9 @@ case "$1" in
 		;;
 	backup)
 		create_backup "${2:-$ROOT/backups}"
+		;;
+	upgrade)
+		upgrade_stack "${2:-$ROOT/backups}"
 		;;
 	restore)
 		if [[ -z "${2:-}" ]]; then
