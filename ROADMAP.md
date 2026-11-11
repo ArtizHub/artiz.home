@@ -150,9 +150,16 @@
       в памяти и не являются импортируемым пакетом. Локально проверено:
       ruff чист, 55 тестов проходят, образ собирается, все четыре
       smoke-проверки дают ожидаемый результат, REUSE 20/20.
-- [ ] Тесты `artiz.lab-results`: интеграционные тесты API и
+- [x] Тесты `artiz.lab-results`: интеграционные тесты API и
       `LabResultsService` на реальной БД, vitest для чистых функций
       `charts.js`.
+      `LabResultsServiceIntegrationTest` (группа `DB`) проверяет разбор,
+      повторный импорт, алиасы, исключения, графики и изоляцию пользователей
+      на реальной БД; `ApiControllerTest` — коды ответов и передачу
+      параметров. Чистые функции вынесены в `js/charts-utils.js`, который
+      загружается перед `charts.js`; для него 27 vitest-тестов. Проверено:
+      46 PHPUnit-тестов (187 assertions) на sqlite и PostgreSQL, 27
+      vitest-тестов; коммит `68e1cde`.
 - [ ] CI для `artiz.lab-results`: php lint, php-cs-fixer, PHPUnit на образе
       Nextcloud, vitest, REUSE и smoke-сборка `artiz.home` с подмодулями.
 - [ ] Релизы: semver и CHANGELOG для `artiz.lab-results`, `mail_importer` и
