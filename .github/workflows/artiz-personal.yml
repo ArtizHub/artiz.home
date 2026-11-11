@@ -1,0 +1,68 @@
+# SPDX-FileCopyrightText: 2026 ArtizHub contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Builds the personal cloud image to catch broken submodule pins and
+# Dockerfile regressions. The app submodules live in private repositories,
+# so the job needs an ARTIZ_SUBMODULES_TOKEN secret with read access to them;
+# without the secret the job reports a notice and skips the build.
+
+name: Personal image
+
+on:
+  push:
+    branches: [develop, main]
+    paths:
+      - 'Dockerfile.personal'
+      - 'compose.personal.yaml'
+      - '.gitmodules'
+      - 'apps/lab_results'
+      - '.github/workflows/artiz-personal.yml'
+  pull_request:
+    paths:
+      - 'Dockerfile.personal'
+      - 'compose.personal.yaml'
+      - '.gitmodules'
+      - 'apps/lab_results'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image-build:
+    name: Build the personal image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the submodule token
+        id: token
+        env:
+          TOKEN: ${{ secrets.ARTIZ_SUBMODULES_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::ARTIZ_SUBMODULES_TOKEN is not configured; skipping the image build."
+          else
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.available == 'true'
+        with:
+          submodules: recursive
+          token: ${{ secrets.ARTIZ_SUBMODULES_TOKEN }}
+      - name: Build the image
+        if: steps.token.outputs.available == 'true'
+        run: docker build --file Dockerfile.personal --tag artiz-home:ci .
+      - name: Check the entrypoint prerequisites
+        if: steps.token.outputs.available == 'true'
+        run: |
+          for path in 3rdparty/autoload.php apps/circles/appinfo/info.xml \
+            apps/groupfolders/appinfo/info.xml apps/lab_results/appinfo/info.xml; do
+            if [ ! -e "$path" ]; then
+              echo "Missing $path in the build context" >&2
+              exit 1
+            fi
+          done
