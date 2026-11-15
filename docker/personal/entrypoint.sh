@@ -19,8 +19,8 @@ if [ ! -f apps/mail_importer/appinfo/info.xml ]; then
 	echo "The mail importer checkout is missing. Place artiz.mail-importer next to artiz.home." >&2
 	exit 1
 fi
-if [ ! -f apps/lab_results/appinfo/info.xml ]; then
-	echo "The lab results app is missing from apps/lab_results." >&2
+if [ ! -f apps/medi_cloud/appinfo/info.xml ]; then
+	echo "The medi_cloud app is missing from apps/medi_cloud." >&2
 	exit 1
 fi
 
@@ -122,8 +122,8 @@ fi
 if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'mail_importer:'; then
 	runuser -u www-data -- php occ app:enable mail_importer
 fi
-if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'lab_results:'; then
-	runuser -u www-data -- php occ app:enable lab_results
+if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'medi_cloud:'; then
+	runuser -u www-data -- php occ app:enable medi_cloud
 fi
 if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'admincockpit:'; then
 	# The app declares compatibility only through Nextcloud 35; it is forced on

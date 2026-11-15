@@ -14,14 +14,14 @@ usage() {
 	cat <<'EOF'
 Usage: scripts/release.sh <app> <version> [--push] [--dry-run] [--dist DIR]
 
-  app       lab_results, mail_importer or artiz.lab
+  app       medi_cloud, mail_importer or artiz.lab
   version   semantic version such as 1.2.0
 
 The command updates the manifest version, moves the CHANGELOG entry from
 [Unreleased] to a dated section, commits, creates the v<version> tag and
 writes a tarball. With --push the commit and the tag are pushed to origin.
 
-Projects are expected at apps/lab_results, ../artiz.mail-importer and
+Projects are expected at apps/medi_cloud, ../artiz.mail-importer and
 ../artiz.lab next to this checkout. Tarballs go to ../artiz.releases unless
 --dist or ARTIZ_RELEASE_DIR says otherwise.
 EOF
@@ -60,8 +60,8 @@ done
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "Invalid version: $version"
 
 case "$app" in
-	lab_results)
-		repo="$ROOT/apps/lab_results"
+	medi_cloud)
+		repo="$ROOT/apps/medi_cloud"
 		manifest="$repo/appinfo/info.xml"
 		kind="nextcloud"
 		;;
@@ -194,6 +194,6 @@ else
 	echo "  git -C $repo push origin v$version"
 fi
 
-if [[ "$app" = "lab_results" ]]; then
-	echo "Pin the new commit in artiz.home: git add apps/lab_results"
+if [[ "$app" = "medi_cloud" ]]; then
+	echo "Pin the new commit in artiz.home: git add apps/medi_cloud"
 fi

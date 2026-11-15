@@ -15,14 +15,14 @@ on:
       - 'Dockerfile.personal'
       - 'compose.personal.yaml'
       - '.gitmodules'
-      - 'apps/lab_results'
+      - 'apps/medi_cloud'
       - '.github/workflows/artiz-personal.yml'
   pull_request:
     paths:
       - 'Dockerfile.personal'
       - 'compose.personal.yaml'
       - '.gitmodules'
-      - 'apps/lab_results'
+      - 'apps/medi_cloud'
   workflow_dispatch:
 
 permissions:
@@ -60,7 +60,7 @@ jobs:
         if: steps.token.outputs.available == 'true'
         run: |
           for path in 3rdparty/autoload.php apps/circles/appinfo/info.xml \
-            apps/groupfolders/appinfo/info.xml apps/lab_results/appinfo/info.xml; do
+            apps/groupfolders/appinfo/info.xml apps/medi_cloud/appinfo/info.xml; do
             if [ ! -e "$path" ]; then
               echo "Missing $path in the build context" >&2
               exit 1

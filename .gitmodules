@@ -19,6 +19,6 @@
 [submodule "apps/groupfolders"]
 	path = apps/groupfolders
 	url = https://github.com/nextcloud/groupfolders.git
-[submodule "apps/lab_results"]
-	path = apps/lab_results
-	url = https://github.com/ArtizHub/artiz.lab-results.git
+[submodule "apps/medi_cloud"]
+	path = apps/medi_cloud
+	url = https://github.com/ArtizHub/artiz.medi-cloud.git

@@ -2,8 +2,8 @@
 
 This setup runs the source in this checkout as a personal Nextcloud-compatible
 cloud, with the adjacent `artiz.mail-importer` repository installed as the
-`mail_importer` app and `lab_results` included as a Git submodule from the
-`artiz.lab-results` repository. It starts the web application, PostgreSQL, the
+`mail_importer` app and `medi_cloud` included as a Git submodule from the
+`artiz.medi-cloud` repository. It starts the web application, PostgreSQL, the
 background-job runner, and a private stateless PDF parser. Adminer and Mailhog
 are not included. The database, configuration, and user files live in separate
 Docker volumes.
@@ -121,7 +121,7 @@ volume; Nextcloud passes a PDF to it in memory only while parsing or rendering
 a source page. Every parser request carries the shared
 `ARTIZ_LAB_PARSER_TOKEN` as a Bearer token, and the parser rejects requests
 without it; only its `/health` endpoint stays open for container healthchecks.
-The app is developed in the separate `artiz.lab-results`
+The app is developed in the separate `artiz.medi-cloud`
 repository and included here as a Git submodule; update the submodule commit
 to pick up a new version. The standalone Streamlit app in `artiz.lab` remains
 available separately and is not required for this integration.

@@ -51,8 +51,8 @@ services:
         bind:
           create_host_path: false
       - type: bind
-        source: ./apps/lab_results
-        target: /var/www/html/apps/lab_results
+        source: ./apps/medi_cloud
+        target: /var/www/html/apps/medi_cloud
         read_only: true
         bind:
           create_host_path: false
@@ -137,8 +137,8 @@ services:
         bind:
           create_host_path: false
       - type: bind
-        source: ./apps/lab_results
-        target: /var/www/html/apps/lab_results
+        source: ./apps/medi_cloud
+        target: /var/www/html/apps/medi_cloud
         read_only: true
         bind:
           create_host_path: false

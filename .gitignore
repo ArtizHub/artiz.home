@@ -38,7 +38,7 @@ node_modules/
 !/apps/files_trashbin
 !/apps/files_versions
 !/apps/lookup_server_connector
-!/apps/lab_results
+!/apps/medi_cloud
 !/apps/user_ldap
 !/apps/oauth2
 !/apps/profile
