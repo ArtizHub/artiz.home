@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 ArtizHub contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# TLS termination with DNS-01 challenge via Cloudflare.
+# Caddy obtains and renews a certificate without exposing port 80.
+# Requires a custom Caddy image with the cloudflare-dns plugin.
+
+{
+	email {$ARTIZ_HOME_ACME_EMAIL}
+}
+
+{$ARTIZ_HOME_DOMAIN} {
+	tls {
+		dns cloudflare {$CLOUDFLARE_API_TOKEN}
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+		-X-Powered-By
+	}
+
+	reverse_proxy nextcloud-pg:80
+}

@@ -67,7 +67,9 @@ services:
       retries: 3
 
   proxy:
-    image: ${ARTIZ_CADDY_IMAGE:-caddy:2-alpine@sha256:78bd35025c7ba85961dd149ae670315129954e77abe2383ac47c89106b35ade9}
+    build:
+      context: .
+      dockerfile: Dockerfile.caddy
     restart: unless-stopped
     profiles: ["tls"]
     depends_on:
@@ -75,6 +77,7 @@ services:
     environment:
       ARTIZ_HOME_DOMAIN: ${ARTIZ_HOME_DOMAIN:-localhost}
       ARTIZ_HOME_ACME_EMAIL: ${ARTIZ_HOME_ACME_EMAIL:-}
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
     command: ["caddy", "run", "--config", "/etc/caddy/${ARTIZ_HOME_CADDY_CONFIG:-Caddyfile}", "--adapter", "caddyfile"]
     ports:
       - "${ARTIZ_HOME_TLS_BIND_ADDRESS:-0.0.0.0}:80:80"

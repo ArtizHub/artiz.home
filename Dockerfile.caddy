@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 ArtizHub contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Custom Caddy image with the Cloudflare DNS plugin for DNS-01 ACME challenge.
+# Build via: docker build -t artiz-home-caddy:local -f Dockerfile.caddy .
+# Tagged as the proxy service image in compose.personal.yaml.
+
+FROM caddy:2-builder-alpine AS builder
+
+RUN xcaddy build \
+	--with github.com/caddy-dns/cloudflare
+
+FROM caddy:2-alpine
+
+COPY --from=builder /usr/bin/caddy /usr/bin/caddy
