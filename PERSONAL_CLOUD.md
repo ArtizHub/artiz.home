@@ -80,21 +80,15 @@ already point at the host, for certificate issuance to succeed. To test the
 setup without a public domain, set `ARTIZ_HOME_CADDY_CONFIG=Caddyfile.internal`
 to use Caddy's local CA and trust the generated root certificate on the client.
 
-The importer, laboratory results, Teams, Group folders, Photos, Admin Cockpit,
-and Registration apps are enabled automatically. Teams is the official
-`circles` app. Admin Cockpit and Registration currently declare compatibility
-only through Nextcloud 35, so startup forces them on this Nextcloud 36
-development checkout; compatibility is not guaranteed.
+The importer, laboratory results, Teams, Group folders, Photos, and Admin
+Cockpit apps are enabled automatically. Teams is the official `circles` app.
+Admin Cockpit currently declares compatibility only through Nextcloud 35, so
+startup forces it on this Nextcloud 36 development checkout; compatibility is
+not guaranteed.
 
-### Registration and outgoing mail
+### Outgoing mail
 
-Self-sign-up stays enabled, but new accounts are created disabled and require
-administrator approval; email verification cannot be disabled. To limit sign-up
-to specific email domains, set `ARTIZ_REGISTRATION_ALLOWED_DOMAINS` to a
-semicolon-separated list such as `example.org;example.com`. Leave it empty to
-accept any domain, still subject to approval.
-
-Verification messages and notifications need an SMTP server. Set
+Notification messages need an SMTP server. Set
 `ARTIZ_SMTP_HOST`, `ARTIZ_SMTP_PORT`, `ARTIZ_SMTP_SECURE`, `ARTIZ_SMTP_USER`,
 `ARTIZ_SMTP_PASSWORD`, `ARTIZ_SMTP_FROM_ADDRESS` and `ARTIZ_SMTP_FROM_DOMAIN`
 in `.env.personal`. The values are applied on every start. Check delivery with:
@@ -109,9 +103,11 @@ cron worker. Open **Personal settings → Mail importer** to configure mailboxes
 
 The personal image omits Dashboard, Weather Status, File reminders, User status,
 Contacts interaction, System tags, Webhook listeners, Federation, and Share by
-mail. Startup also disables them in the instance configuration. The app store is
-disabled and its Apps navigation entry is hidden; mandatory core components
-remain in the image.
+mail. Startup also disables them in the instance configuration. Self-registration
+is not available: the Registration app is not shipped, a leftover copy is
+disabled on startup, and the upstream signup link on the login page is hidden.
+The app store is disabled and its Apps navigation entry is hidden; mandatory core
+components remain in the image.
 
 The **Результаты анализов** app is available to signed-in users from the
 Nextcloud app menu. Each person chooses a PDF folder in their own files;
@@ -180,10 +176,10 @@ Second-factor enrollment for the administrator cannot be automated: enroll it in
 **Personal settings → Security**. Until then startup prints a warning on every
 run.
 
-Admin Cockpit and Registration declare compatibility only through Nextcloud 35
-and are enabled with `--force` on this Nextcloud 36 development checkout. Startup
-prints a warning for each. The apps work today but are not covered by upstream
-support; revisit them when newer releases declare Nextcloud 36 compatibility.
+Admin Cockpit declares compatibility only through Nextcloud 35 and is enabled
+with `--force` on this Nextcloud 36 development checkout. Startup prints a
+warning for it. The app works today but is not covered by upstream support;
+revisit it when a newer release declares Nextcloud 36 compatibility.
 
 ### Backup and restore
 

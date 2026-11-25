@@ -69,13 +69,13 @@
       HSTS и `trusted_domains`; прямой порт только на loopback.
       Caddy в профиле `tls`, команда `./artiz-home.sh up-tls`; проверено на
       изолированном стеке с локальным CA: HTTPS, HSTS и редирект с HTTP.
-- [x] Закрыть публичную регистрацию: `admin_approval_required`, allowlist
-      доменов email, обязательная верификация; настроить SMTP и проверить
-      доставку писем.
-      Настройки применяются в `entrypoint.sh`, SMTP задаётся переменными
-      `ARTIZ_SMTP_*`, проверка доставки — `./artiz-home.sh mail-test`.
-      Фактическая доставка требует реального SMTP-сервера и проверяется
-      вручную после заполнения `.env.personal`.
+- [x] Закрыть публичную регистрацию: приложение `registration` удалено из
+      поставки (submodule, образ, конфигурация), при старте оно принудительно
+      отключается, ссылка на регистрацию скрыта (`simpleSignUpLink.shown`);
+      SMTP настроен и доставка проверяется отдельно.
+      SMTP задаётся переменными `ARTIZ_SMTP_*`, проверка доставки —
+      `./artiz-home.sh mail-test`. Фактическая доставка требует реального
+      SMTP-сервера и проверяется вручную после заполнения `.env.personal`.
 - [x] Аутентификация `lab-parser` общим секретом из env: проверка
       Bearer-токена в `worker.py` (healthcheck без токена) и передача токена
       из `MediCloudService`.
@@ -84,10 +84,11 @@
 - [x] Hardening Nextcloud: 2FA для администратора, `session_lifetime`,
       bruteforce, `lost_password_link=disabled`, проверка
       `occ security:routes`; убрать принудительный `--force` для
-      `registration` и `admincockpit` либо задокументировать риск.
+      `admincockpit` либо задокументировать риск.
       `occ security:routes` в этой версии отсутствует — используется
       `occ setupchecks`. Настройки применяются в `entrypoint.sh`, отсутствие
-      2FA выводит предупреждение, `--force` сохранён и задокументирован.
+      2FA выводит предупреждение, `--force` для `admincockpit` сохранён и
+      задокументирован; `registration` удалён из поставки.
 
 ### Эксплуатация
 

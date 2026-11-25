@@ -131,28 +131,12 @@ if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'admincockpit:'
 	echo "WARNING: enabling admincockpit outside its declared Nextcloud version range." >&2
 	runuser -u www-data -- php occ app:enable admincockpit --force
 fi
-if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'registration:'; then
-	# The app declares compatibility only through Nextcloud 35; it is forced on
-	# this development checkout and is not covered by upstream support.
-	echo "WARNING: enabling registration outside its declared Nextcloud version range." >&2
-	runuser -u www-data -- php occ app:enable registration --force
-fi
-if runuser -u www-data -- php occ app:list --enabled | grep -q 'registration:'; then
-	runuser -u www-data -- php occ config:app:set registration admin_approval_required \
-		--type=boolean --value=1
-	runuser -u www-data -- php occ config:app:set registration disable_email_verification \
-		--type=boolean --value=0
-	runuser -u www-data -- php occ config:app:set registration email_is_optional \
-		--type=boolean --value=0
-	if [ -n "${ARTIZ_REGISTRATION_ALLOWED_DOMAINS:-}" ]; then
-		runuser -u www-data -- php occ config:app:set registration domains_is_blocklist \
-			--type=boolean --value=0
-		runuser -u www-data -- php occ config:app:set registration show_domains \
-			--type=boolean --value=1
-		runuser -u www-data -- php occ config:app:set registration allowed_domains \
-			--value="$ARTIZ_REGISTRATION_ALLOWED_DOMAINS"
-	fi
-fi
+# Self-registration is not part of this deployment. The app is not shipped in
+# the image; disabling it also keeps an existing instance from loading a
+# leftover copy. simpleSignUpLink.shown hides the upstream signup link.
+runuser -u www-data -- php occ app:disable registration >/dev/null 2>&1 || true
+runuser -u www-data -- php occ config:system:set simpleSignUpLink.shown \
+	--type=boolean --value=false
 if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'photos:'; then
 	runuser -u www-data -- php occ app:enable photos
 fi

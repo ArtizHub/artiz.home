@@ -40,7 +40,7 @@ COPY docker/personal/healthcheck.sh /usr/local/bin/artiz-home-healthcheck
 COPY docker/personal/cron-healthcheck.sh /usr/local/bin/artiz-home-cron-healthcheck
 
 RUN COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --no-progress --working-dir=/var/www/html/apps/photos \
-	&& chown -R www-data:www-data /var/www/html/apps/admincockpit /var/www/html/apps/registration /var/www/html/apps/photos
+	&& chown -R www-data:www-data /var/www/html/apps/admincockpit /var/www/html/apps/photos
 
 RUN mkdir -p /usr/local/share/artiz-home/config /var/www/html/data \
 	&& cp -a /var/www/html/config/. /usr/local/share/artiz-home/config/ \
