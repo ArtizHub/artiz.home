@@ -15,6 +15,7 @@ apps/systemtags
 apps/user_status
 apps/weather_status
 apps/webhook_listeners
+docker/personal/seed-dev.php
 tests
 **/tests
 data

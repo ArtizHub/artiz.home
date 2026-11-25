@@ -279,6 +279,39 @@ is useful to test a digest before committing it:
 ARTIZ_PG_IMAGE=postgres:16-alpine@sha256:<new digest> ./artiz-home.sh upgrade
 ```
 
+### Development stack
+
+`./artiz-dev.sh` runs a second, isolated copy of the stack for development. It
+uses the same `.env.personal` and source checkout but its own Compose project
+`artiz-home-dev`, containers, volumes and networks, and it listens on
+<http://127.0.0.1:8081>. The parser image `artiz-lab-parser:local` is reused, so
+a local `artiz.lab` checkout is not required.
+
+```sh
+./artiz-dev.sh up      # reset dev volumes, build, start and seed data
+./artiz-dev.sh seed    # reload the data without resetting the volumes
+./artiz-dev.sh stop
+./artiz-dev.sh down
+./artiz-dev.sh reset   # remove the dev containers and volumes
+./artiz-dev.sh logs
+./artiz-dev.sh status
+```
+
+`up` removes the dev volumes first, so every run starts from an empty database.
+It then builds the `artiz-home:dev` image, starts the containers and waits for
+the instance to finish installing. The seed creates the `dev1` and `dev2`
+accounts in the `dev-users` group with the password from
+`ARTIZ_DEV_USER_PASSWORD`, writes three and two English laboratory report PDFs
+with collection dates into the `Лабораторные анализы` folder, parses them
+synchronously, maps the English parameter names to the default Russian
+indicators and enables automatic parsing. Both accounts start with charts for
+ALT, AST, bilirubin, blood count and tacrolimus results.
+
+The dev stack does not share containers, volumes, networks or ports with the
+production stack, and `./artiz-home.sh status` keeps showing only production
+services. Remove the dev volumes with `./artiz-dev.sh reset` when the seeded
+data is no longer needed.
+
 ### Development container
 
 The `artiz.home` Dev Container remains available for development. Adminer and

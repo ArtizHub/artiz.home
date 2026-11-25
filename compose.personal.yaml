@@ -1,13 +1,13 @@
 services:
   nextcloud-pg:
-    image: artiz-home:local
+    image: ${ARTIZ_HOME_IMAGE:-artiz-home:local}
     build:
       context: .
       dockerfile: Dockerfile.personal
       args:
         PHP_IMAGE: ${ARTIZ_PHP_IMAGE:-php:8.3-apache-bookworm@sha256:a14446c32a3c8aeb9b4dac7fb73b03dfd8006e670d9b43ea7947e4030d3cbae6}
         COMPOSER_IMAGE: ${ARTIZ_COMPOSER_IMAGE:-composer:2@sha256:ca11f643d7791ebdd90a34fc20caf11380d434007ae539a9ea75cd9212e13dca}
-    container_name: artiz-home
+    container_name: ${ARTIZ_HOME_APP_CONTAINER:-artiz-home}
     restart: unless-stopped
     depends_on:
       db:
@@ -93,13 +93,13 @@ services:
       - proxy
 
   lab-parser:
-    image: artiz-lab-parser:local
+    image: ${ARTIZ_LAB_PARSER_IMAGE:-artiz-lab-parser:local}
     build:
       context: ../artiz.lab
       dockerfile: Dockerfile.worker
       args:
         PYTHON_IMAGE: ${ARTIZ_PYTHON_IMAGE:-python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b}
-    container_name: artiz-medi-cloud
+    container_name: ${ARTIZ_HOME_PARSER_CONTAINER:-artiz-medi-cloud}
     restart: unless-stopped
     environment:
       ARTIZ_LAB_TOKEN: ${ARTIZ_LAB_PARSER_TOKEN:?Set ARTIZ_LAB_PARSER_TOKEN in .env.personal}
@@ -111,7 +111,7 @@ services:
 
   db:
     image: ${ARTIZ_PG_IMAGE:-postgres:16-alpine@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139}
-    container_name: artiz-postgres
+    container_name: ${ARTIZ_HOME_DB_CONTAINER:-artiz-postgres}
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env.personal}
@@ -126,11 +126,11 @@ services:
       - artiz-home-db:/var/lib/postgresql/data
 
   cron:
-    image: artiz-home:local
+    image: ${ARTIZ_HOME_IMAGE:-artiz-home:local}
     build:
       context: .
       dockerfile: Dockerfile.personal
-    container_name: artiz-cron
+    container_name: ${ARTIZ_HOME_CRON_CONTAINER:-artiz-cron}
     restart: unless-stopped
     depends_on:
       - nextcloud-pg
@@ -160,21 +160,21 @@ services:
 
 networks:
   default:
-    name: artiz-net
+    name: ${ARTIZ_HOME_NETWORK:-artiz-net}
   proxy:
-    name: artiz-home-proxy
+    name: ${ARTIZ_HOME_PROXY_NAME:-artiz-home-proxy}
     ipam:
       config:
         - subnet: ${ARTIZ_HOME_PROXY_NETWORK:-172.31.240.0/24}
 
 volumes:
   artiz-home-config:
-    name: artiz-home-config
+    name: ${ARTIZ_HOME_CONFIG_VOLUME:-artiz-home-config}
   artiz-home-data:
-    name: artiz-home-data
+    name: ${ARTIZ_HOME_DATA_VOLUME:-artiz-home-data}
   artiz-home-db:
-    name: artiz-home-db
+    name: ${ARTIZ_HOME_DB_VOLUME:-artiz-home-db}
   artiz-home-caddy-data:
-    name: artiz-home-caddy-data
+    name: ${ARTIZ_HOME_CADDY_DATA_VOLUME:-artiz-home-caddy-data}
   artiz-home-caddy-config:
-    name: artiz-home-caddy-config
+    name: ${ARTIZ_HOME_CADDY_CONFIG_VOLUME:-artiz-home-caddy-config}
