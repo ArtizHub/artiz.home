@@ -70,6 +70,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.caddy
+      args:
+        CADDY_BUILDER_IMAGE: ${ARTIZ_CADDY_BUILDER_IMAGE:-caddy:2-builder-alpine@sha256:86e132d1d6db8850352b2dbc15f82a4cb25363ac305ee41e11405873e5931f37}
+        CADDY_IMAGE: ${ARTIZ_CADDY_IMAGE:-caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0}
     restart: unless-stopped
     profiles: ["tls"]
     depends_on:

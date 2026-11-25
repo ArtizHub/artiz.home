@@ -80,6 +80,12 @@ already point at the host, for certificate issuance to succeed. To test the
 setup without a public domain, set `ARTIZ_HOME_CADDY_CONFIG=Caddyfile.internal`
 to use Caddy's local CA and trust the generated root certificate on the client.
 
+The proxy runs a custom Caddy image built from `Dockerfile.caddy`, which adds the
+Cloudflare DNS plugin. Set `ARTIZ_HOME_CADDY_CONFIG=Caddyfile.cloudflare` and
+`CLOUDFLARE_API_TOKEN` (DNS edit access to the zone) to issue the certificate
+through the DNS-01 challenge; Caddy then does not need port 80 to be reachable.
+Certificates obtained this way are stored in the `artiz-home-caddy-data` volume.
+
 The importer, laboratory results, Teams, Group folders, Photos, and Admin
 Cockpit apps are enabled automatically. Teams is the official `circles` app.
 Admin Cockpit currently declares compatibility only through Nextcloud 35, so
@@ -254,7 +260,8 @@ upstream release:
 | `php:8.3-apache-bookworm` | `Dockerfile.personal` (`PHP_IMAGE`), `compose.personal.yaml` |
 | `composer:2` | `Dockerfile.personal` (`COMPOSER_IMAGE`), `compose.personal.yaml` |
 | `postgres:16-alpine` | `compose.personal.yaml` (`ARTIZ_PG_IMAGE`) |
-| `caddy:2-alpine` | `compose.personal.yaml` (`ARTIZ_CADDY_IMAGE`) |
+| `caddy:2-builder-alpine` | `Dockerfile.caddy` (`CADDY_BUILDER_IMAGE`), `compose.personal.yaml` (`ARTIZ_CADDY_BUILDER_IMAGE`) |
+| `caddy:2-alpine` | `Dockerfile.caddy` (`CADDY_IMAGE`), `compose.personal.yaml` (`ARTIZ_CADDY_IMAGE`) |
 | `python:3.12-slim` | `../artiz.lab/Dockerfile.worker` (`PYTHON_IMAGE`), `compose.personal.yaml` |
 | `alpine` | `artiz-home.sh` (`ARTIZ_ALPINE_IMAGE`) |
 
