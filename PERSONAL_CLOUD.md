@@ -271,6 +271,40 @@ need the stored files, database, or configuration. Back up the `artiz-home-data`
 `artiz-home-db`, and `artiz-home-config` volumes before upgrading or moving the
 instance.
 
+### Releases
+
+A release is a git tag and a container image tag with the same version:
+
+1. Set `$OC_VersionString` in `version.php` to the release version without the
+   `dev` suffix, for example `1.1.0`, and bump `$OC_Version` when the build
+   changes.
+2. Tag the commit `v1.1.0` and push the tag. The `Release image` workflow
+   refuses to publish when the tag and `version.php` disagree, then pushes
+   `ghcr.io/artizhub/artiz-home:1.1.0`, `:1.1` and `:latest`.
+3. `develop` never reaches production on its own: only a published image tag
+   is a release.
+
+A production instance pins the image tag it runs:
+
+```sh
+ARTIZ_HOME_IMAGE=ghcr.io/artizhub/artiz-home:1.1.0 ./artiz-home.sh upgrade
+```
+
+To let the administration overview report available releases, point the update
+check at the registry instead of the update server in `config.php`:
+
+```php
+'updater.registry.image' => 'ghcr.io/artizhub/artiz-home',
+```
+
+The check reads the version tags of that image, picks the highest one and
+reports it when it is newer than the running version. Floating tags such as
+`latest` are ignored, so only real releases are offered. For a private image
+add `updater.registry.token`; for a self-hosted registry add
+`updater.registry.url` and, when the package page lives elsewhere,
+`updater.registry.web`. The result is cached for 30 minutes like the update
+server response, and `updatechecker => false` disables the check entirely.
+
 ### Updating
 
 ```sh
@@ -281,10 +315,18 @@ git pull
 `upgrade` runs the whole procedure in order: it writes a backup and prints the
 archive path as the rollback point, keeps the current publication mode (the same
 host binding and TLS settings the container runs with), enters maintenance mode,
-rebuilds the images, recreates the containers, leaves maintenance mode and runs
-`occ upgrade`. The upgrade command enables and disables maintenance mode itself
-around the database migration, which is why the mode is turned off right before
-it. Finally the script waits until `status.php` answers again.
+rebuilds or pulls the images, recreates the containers, leaves maintenance mode
+and runs `occ upgrade`. When `ARTIZ_HOME_IMAGE` is a registry reference the
+script pulls it; otherwise it builds the image from the checkout. The upgrade
+command enables and disables maintenance mode itself around the database
+migration, which is why the mode is turned off right before it. Finally the
+script waits until `status.php` answers again.
+
+To move to a specific release, pass its image tag for that run:
+
+```sh
+ARTIZ_HOME_IMAGE=ghcr.io/artizhub/artiz-home:1.1.0 ./artiz-home.sh upgrade
+```
 
 If any step fails, the script stops and prints the command that restores the
 rollback archive. A failed upgrade leaves the instance in maintenance mode on
@@ -293,9 +335,8 @@ purpose, so users do not see a half-migrated database.
 Roll back after a failed upgrade:
 
 ```sh
-git checkout <previous commit>
-./artiz-home.sh restore /path/to/artiz-home-<timestamp>.tar.gz
-./artiz-home.sh up
+ARTIZ_HOME_IMAGE=ghcr.io/artizhub/artiz-home:1.0.0 ./artiz-home.sh restore /path/to/artiz-home-<timestamp>.tar.gz
+ARTIZ_HOME_IMAGE=ghcr.io/artizhub/artiz-home:1.0.0 ./artiz-home.sh up
 ```
 
 The `up` call is required after `restore`, because the code in the image must

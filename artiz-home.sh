@@ -28,6 +28,9 @@ Usage: ./artiz-home.sh <command> [argument]
 Environment:
   ARTIZ_BACKUP_KEEP      Number of backups to keep in DIR (default 7)
   ARTIZ_ALERT_EMAIL      Recipient for ./artiz-home.sh doctor --notify
+  ARTIZ_HOME_IMAGE       Image to run; a registry reference such as
+                         ghcr.io/artizhub/artiz-home:1.1.0 makes `upgrade`
+                         pull the release instead of building it locally
 EOF
 }
 
@@ -497,8 +500,14 @@ upgrade_stack() {
 	echo "== 2/6 maintenance mode =="
 	compose exec -T -u www-data nextcloud-pg php occ maintenance:mode --on
 
-	echo "== 3/6 building images =="
-	compose build
+	echo "== 3/6 preparing images =="
+	image="${ARTIZ_HOME_IMAGE:-$(env_value ARTIZ_HOME_IMAGE)}"
+	if [[ "$image" == */* ]]; then
+		# A registry reference means releases are pulled, not built locally.
+		compose pull nextcloud-pg cron
+	else
+		compose build
+	fi
 
 	echo "== 4/6 recreating containers =="
 	if [[ "${ARTIZ_HOME_TLS:-0}" = "1" ]]; then

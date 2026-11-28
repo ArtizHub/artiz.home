@@ -1,0 +1,82 @@
+# SPDX-FileCopyrightText: 2026 ArtizHub contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Publishes the release image. A tag such as v1.1.0 must match
+# $OC_VersionString in version.php, so the tag, the version the instance
+# reports and the image tag never drift apart.
+#
+# The app submodules live in private repositories, so the job needs an
+# ARTIZ_SUBMODULES_TOKEN secret with read access to them.
+
+name: Release image
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish the release image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the submodule token
+        env:
+          TOKEN: ${{ secrets.ARTIZ_SUBMODULES_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::ARTIZ_SUBMODULES_TOKEN is not configured; a release image cannot be built."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          token: ${{ secrets.ARTIZ_SUBMODULES_TOKEN }}
+      - name: Verify the tag matches version.php
+        run: |
+          version="$(grep -m1 '^\$OC_VersionString' version.php | cut -d"'" -f2)"
+          expected="${GITHUB_REF_NAME#v}"
+          if [ "$version" != "$expected" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match \$OC_VersionString '$version'."
+            exit 1
+          fi
+          case "$version" in
+            *dev*)
+              echo "::error::Releases must not carry the dev suffix ('$version')."
+              exit 1
+              ;;
+          esac
+      - name: Log in to the GitHub container registry
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" \
+            | docker login ghcr.io --username "${{ github.actor }}" --password-stdin
+      - name: Build and push the image
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/artiz-home"
+          version="${GITHUB_REF_NAME#v}"
+          minor="${version%.*}"
+          docker build --file Dockerfile.personal \
+            --tag "$image:$version" \
+            --tag "$image:$minor" \
+            --tag "$image:latest" .
+          docker push --all-tags "$image"
+      - name: Summary
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/artiz-home"
+          version="${GITHUB_REF_NAME#v}"
+          {
+            echo "Published $image:$version"
+            echo ""
+            echo "Upgrade a personal instance with:"
+            echo '```sh'
+            echo "ARTIZ_HOME_IMAGE=$image:$version ./artiz-home.sh upgrade"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
