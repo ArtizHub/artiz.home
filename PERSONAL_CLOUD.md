@@ -8,6 +8,38 @@ background-job runner, and a private stateless PDF parser. Adminer and Mailhog
 are not included. The database, configuration, and user files live in separate
 Docker volumes.
 
+## Container layout
+
+The application code is baked into the image at `/opt/artiz/.cloud`, which is
+the Apache document root. The mutable state lives next to it, outside the
+document root:
+
+| Path | Contents | Docker volume |
+| --- | --- | --- |
+| `/opt/artiz/.cloud` | Nextcloud code from the image | none |
+| `/opt/artiz/config` | `config.php` and the instance configuration | `artiz-home-config` |
+| `/opt/artiz/data` | user files | `artiz-home-data` |
+| `/opt/artiz/data/log` | `artiz.log` | `artiz-home-data` |
+
+The configuration directory is passed to PHP through `NEXTCLOUD_CONFIG_DIR`, and
+the data directory is set with `datadirectory` in `config.php`. Both sit outside
+the document root, so `config.php` and the user files are unreachable over HTTP
+regardless of the web server rules. Logs are written to
+`/opt/artiz/data/log/artiz.log`; startup creates the directory and sets
+`logfile` on every run. When the directory is not writable, Nextcloud falls back
+to `<datadirectory>/nextcloud.log`.
+
+Existing installations created before this layout keep their volumes: startup
+detects an outdated `datadirectory` in `config.php` and points it at
+`/opt/artiz/data`. The data is the same volume, only the mount point changed, so
+no files are copied. Back up the instance before the first start with the new
+layout:
+
+```sh
+./artiz-home.sh backup
+./artiz-home.sh upgrade
+```
+
 ## First start
 
 Requirements: Docker Desktop (or Docker Engine) with the Compose plugin, Git,
@@ -127,6 +159,25 @@ The app is developed in the separate `artiz.medi-cloud`
 repository and included here as a Git submodule; update the submodule commit
 to pick up a new version. The standalone Streamlit app in `artiz.lab` remains
 available separately and is not required for this integration.
+
+### Interface language
+
+The instance defaults to Russian: `default_language` is `ru` and
+`default_locale` is `ru_RU`. The default applies when the request carries no
+language, for example a browser that sends no `Accept-Language` header. A
+browser language still wins on public pages such as the login screen, and a
+saved choice in **Personal settings → Personal info** wins for a signed-in
+user; the language selector stays available.
+
+Startup switches the administrator account to Russian once and records it in
+`config/.artiz-home-language-ru`, so a later choice in the personal settings
+survives restarts. Accounts created before this default was introduced keep
+their language; switch one explicitly:
+
+```sh
+docker compose exec -u www-data nextcloud-pg php occ user:setting <uid> core lang ru
+docker compose exec -u www-data nextcloud-pg php occ user:setting <uid> core locale ru_RU
+```
 
 ## Operations
 

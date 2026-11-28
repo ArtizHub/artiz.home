@@ -119,7 +119,7 @@ wait_for_ready() {
 	local attempt
 
 	for attempt in {1..180}; do
-		if compose exec -T nextcloud-pg test -f /var/www/html/config/.artiz-home-ready 2>/dev/null; then
+		if compose exec -T nextcloud-pg test -f /opt/artiz/config/.artiz-home-ready 2>/dev/null; then
 			return 0
 		fi
 		if [[ "$attempt" -eq 180 ]]; then

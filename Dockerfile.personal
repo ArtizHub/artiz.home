@@ -30,20 +30,23 @@ RUN apt-get update \
 
 RUN printf 'memory_limit=512M\n' > "$PHP_INI_DIR/conf.d/zz-artiz-home.ini"
 
-WORKDIR /var/www/html
+WORKDIR /opt/artiz/.cloud
 
-COPY --chown=www-data:www-data . /var/www/html/
+COPY --chown=www-data:www-data . /opt/artiz/.cloud/
 COPY docker/personal/000-default.conf /etc/apache2/sites-available/000-default.conf
 COPY docker/personal/entrypoint.sh /usr/local/bin/artiz-home-entrypoint
 COPY docker/personal/cron-entrypoint.sh /usr/local/bin/artiz-home-cron-entrypoint
 COPY docker/personal/healthcheck.sh /usr/local/bin/artiz-home-healthcheck
 COPY docker/personal/cron-healthcheck.sh /usr/local/bin/artiz-home-cron-healthcheck
 
-RUN COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --no-progress --working-dir=/var/www/html/apps/photos \
-	&& chown -R www-data:www-data /var/www/html/apps/admincockpit /var/www/html/apps/photos
+RUN COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --no-progress --working-dir=/opt/artiz/.cloud/apps/photos \
+	&& chown -R www-data:www-data /opt/artiz/.cloud/apps/admincockpit /opt/artiz/.cloud/apps/photos
 
-RUN mkdir -p /usr/local/share/artiz-home/config /var/www/html/data \
-	&& cp -a /var/www/html/config/. /usr/local/share/artiz-home/config/ \
+# The code stays in the image; config.php and the user files live in volumes
+# mounted next to it, outside the web server document root.
+RUN mkdir -p /usr/local/share/artiz-home/config /opt/artiz/config /opt/artiz/data \
+	&& cp -a /opt/artiz/.cloud/config/. /usr/local/share/artiz-home/config/ \
+	&& chown -R www-data:www-data /opt/artiz/config /opt/artiz/data \
 	&& chmod +x \
 		/usr/local/bin/artiz-home-entrypoint \
 		/usr/local/bin/artiz-home-cron-entrypoint \

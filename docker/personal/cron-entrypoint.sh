@@ -1,9 +1,9 @@
 #!/bin/sh
 set -eu
 
-cd /var/www/html
+cd /opt/artiz/.cloud
 
-until [ -f config/.artiz-home-ready ]; do
+until [ -f /opt/artiz/config/.artiz-home-ready ]; do
 	sleep 5
 done
 

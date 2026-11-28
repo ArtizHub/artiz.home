@@ -151,7 +151,7 @@ env_value() {
 database_config() {
 	compose exec -T -u www-data nextcloud-pg php -r '
 		$CONFIG = [];
-		require "/var/www/html/config/config.php";
+		require "/opt/artiz/config/config.php";
 		printf("%s\n%s\n%s\n", $CONFIG["dbname"], $CONFIG["dbuser"], $CONFIG["dbpassword"]);
 	' 2>/dev/null
 }
@@ -599,7 +599,7 @@ case "$1" in
 
 		for attempt in {1..60}; do
 			if docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T nextcloud-pg \
-				test -f /var/www/html/config/.artiz-home-ready; then
+				test -f /opt/artiz/config/.artiz-home-ready; then
 				break
 			fi
 			if [[ "$attempt" -eq 60 ]]; then
@@ -664,7 +664,7 @@ case "$1" in
 
 			compose exec -T -u www-data nextcloud-pg php -r '
 				define("OC_CONSOLE", 1);
-				require "/var/www/html/lib/base.php";
+				require "/opt/artiz/.cloud/lib/base.php";
 				$recipient = $argv[1];
 				$body = $argv[2];
 				$mailer = \OCP\Server::get(\OCP\Mail\IMailer::class);
@@ -709,7 +709,7 @@ case "$1" in
 		echo
 		echo "== background jobs =="
 		occ_report background-job:list | sed -n '1,12p'
-		compose exec -T cron sh -c 'test -f /var/www/html/config/.artiz-home-ready && echo "cron: ready marker present" || echo "cron: waiting for ready marker"' 2>/dev/null \
+		compose exec -T cron sh -c 'test -f /opt/artiz/config/.artiz-home-ready && echo "cron: ready marker present" || echo "cron: waiting for ready marker"' 2>/dev/null \
 			|| echo "cron: not running"
 
 		echo
@@ -717,15 +717,15 @@ case "$1" in
 		docker system df 2>/dev/null | sed -n '1,5p'
 		compose exec -T db sh -c 'df -h /var/lib/postgresql/data' 2>/dev/null | tail -2 \
 			|| echo "database volume: not reachable"
-		compose exec -T nextcloud-pg sh -c 'df -h /var/www/html/data' 2>/dev/null | tail -2 \
+		compose exec -T nextcloud-pg sh -c 'df -h /opt/artiz/data' 2>/dev/null | tail -2 \
 			|| echo "data volume: not reachable"
 
 		echo
 		echo "== permissions =="
 		compose exec -T nextcloud-pg sh -c '
-			owner="$(stat -c "%U" /var/www/html/config)"
+			owner="$(stat -c "%U" /opt/artiz/config)"
 			echo "config owner: $owner"
-			owner="$(stat -c "%U" /var/www/html/data)"
+			owner="$(stat -c "%U" /opt/artiz/data)"
 			echo "data owner: $owner"
 		' 2>/dev/null || echo "permission check unavailable"
 
@@ -736,7 +736,7 @@ case "$1" in
 		echo
 		echo "== recent errors =="
 		compose exec -T -u www-data nextcloud-pg sh -c \
-			'tail -n 200 /var/www/html/data/nextcloud.log 2>/dev/null | grep -c "\"level\":3" || true' 2>/dev/null \
+			'tail -n 200 /opt/artiz/data/log/artiz.log 2>/dev/null | grep -c "\"level\":3" || true' 2>/dev/null \
 			| sed 's/^/error entries in the last 200 log lines: /' || echo "log unavailable"
 
 		running_services="$(compose ps --status running --services 2>/dev/null || true)"
@@ -821,7 +821,7 @@ case "$1" in
 		docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" exec -T -u www-data nextcloud-pg \
 			php -r '
 				define("OC_CONSOLE", 1);
-				require "/var/www/html/lib/base.php";
+				require "/opt/artiz/.cloud/lib/base.php";
 				$recipient = $argv[1];
 				$mailer = \OCP\Server::get(\OCP\Mail\IMailer::class);
 				if (!$mailer->validateMailAddress($recipient)) {

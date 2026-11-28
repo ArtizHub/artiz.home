@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-cd /var/www/html
+cd /opt/artiz/.cloud
 
 if [ ! -f 3rdparty/autoload.php ]; then
 	echo "The 3rdparty submodule is missing. Run: git submodule update --init 3rdparty" >&2
@@ -24,10 +24,11 @@ if [ ! -f apps/medi_cloud/appinfo/info.xml ]; then
 	exit 1
 fi
 
-mkdir -p config data
-if [ ! -f config/config.php ]; then
-	cp -a /usr/local/share/artiz-home/config/. config/
-	chown -R www-data:www-data config data
+mkdir -p /opt/artiz/config /opt/artiz/data/log
+chown www-data:www-data /opt/artiz/config /opt/artiz/data /opt/artiz/data/log
+if [ ! -f /opt/artiz/config/config.php ]; then
+	cp -a /usr/local/share/artiz-home/config/. /opt/artiz/config/
+	chown -R www-data:www-data /opt/artiz/config
 
 	runuser -u www-data -- php occ maintenance:install \
 		--database=pgsql \
@@ -36,7 +37,8 @@ if [ ! -f config/config.php ]; then
 		--database-user="${POSTGRES_USER:?POSTGRES_USER is required}" \
 		--database-pass="${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}" \
 		--admin-user="${ARTIZ_ADMIN_USER:?ARTIZ_ADMIN_USER is required}" \
-		--admin-pass="${ARTIZ_ADMIN_PASSWORD:?ARTIZ_ADMIN_PASSWORD is required}"
+		--admin-pass="${ARTIZ_ADMIN_PASSWORD:?ARTIZ_ADMIN_PASSWORD is required}" \
+		--data-dir=/opt/artiz/data
 
 	runuser -u www-data -- php occ config:system:set trusted_domains 0 \
 		--value="${ARTIZ_HOME_TRUSTED_DOMAIN:-127.0.0.1:8080}"
@@ -46,7 +48,37 @@ if [ ! -f config/config.php ]; then
 		"${ARTIZ_HOME_NAME:-artiz.home}"
 	runuser -u www-data -- php occ theming:config productName \
 		"${ARTIZ_HOME_NAME:-artiz.home}"
+else
+	# Instances created before the move kept the data directory inside the old
+	# webroot. The volume is the same, only its mount point changed, but occ
+	# refuses to start until config.php points at an existing directory, so the
+	# migration runs on the bootstrap alone. Local storage ids embed the data
+	# directory path and must follow it, otherwise files become unreachable.
+	runuser -u www-data -- php -r '
+		define("OC_CONSOLE", 1);
+		require "/opt/artiz/.cloud/lib/base.php";
+		$config = \OCP\Server::get(\OCP\IConfig::class);
+		$previous = rtrim($config->getSystemValueString("datadirectory", ""), "/");
+		if ($previous === "" || $previous === "/opt/artiz/data") {
+			exit(0);
+		}
+		$config->setSystemValue("datadirectory", "/opt/artiz/data");
+		$db = \OCP\Server::get(\OCP\IDBConnection::class);
+		$qb = $db->getQueryBuilder();
+		$id = $qb->getColumnName("id");
+		$qb->update("storages")
+			->set("id", $qb->createFunction(
+				"replace(" . $id . ", " . $qb->createNamedParameter("local::" . $previous)
+				. ", " . $qb->createNamedParameter("local::/opt/artiz/data") . ")"
+			))
+			->where($qb->expr()->like("id", $qb->createNamedParameter("local::" . $previous . "%")));
+		$qb->executeStatement();
+		fwrite(STDERR, "datadirectory: $previous -> /opt/artiz/data\n");
+	'
 fi
+
+runuser -u www-data -- php occ config:system:set logfile \
+	--value=/opt/artiz/data/log/artiz.log
 
 if [ "${ARTIZ_HOME_TLS:-0}" = "1" ]; then
 	if [ -z "${ARTIZ_HOME_DOMAIN:-}" ]; then
@@ -102,6 +134,20 @@ runuser -u www-data -- php occ config:system:set appstoreenabled \
 runuser -u www-data -- php occ config:app:set core appstore_link_shown \
 	--type=boolean --value=false
 runuser -u www-data -- php occ config:system:set defaultapp --value=files
+
+# The interface defaults to Russian. Users keep the language selector in the
+# personal settings, so a saved choice still wins over these values.
+runuser -u www-data -- php occ config:system:set default_language --value=ru
+runuser -u www-data -- php occ config:system:set default_locale --value=ru_RU
+# Switch the administrator once; the marker keeps a later personal choice from
+# being overwritten on every restart.
+if [ ! -f /opt/artiz/config/.artiz-home-language-ru ]; then
+	runuser -u www-data -- php occ user:setting \
+		"${ARTIZ_ADMIN_USER:?ARTIZ_ADMIN_USER is required}" core lang ru
+	runuser -u www-data -- php occ user:setting \
+		"${ARTIZ_ADMIN_USER:?ARTIZ_ADMIN_USER is required}" core locale ru_RU
+	touch /opt/artiz/config/.artiz-home-language-ru
+fi
 
 # Account and session hardening for an internet-facing instance.
 runuser -u www-data -- php occ config:system:set session_lifetime \
@@ -176,6 +222,6 @@ if ! runuser -u www-data -- php occ twofactorauth:state "${ARTIZ_ADMIN_USER:-adm
 	echo "WARNING: enable it in Personal settings -> Security before exposing the instance." >&2
 fi
 
-touch config/.artiz-home-ready
+touch /opt/artiz/config/.artiz-home-ready
 
 exec "$@"

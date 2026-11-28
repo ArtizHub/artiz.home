@@ -17,6 +17,7 @@ use OCA\MediCloud\Service\MediCloudService;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
+use OCP\IConfig;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserManager;
@@ -55,7 +56,7 @@ if (PHP_SAPI !== 'cli') {
 }
 
 define('OC_CONSOLE', 1);
-require '/var/www/html/lib/base.php';
+require '/opt/artiz/.cloud/lib/base.php';
 
 /**
  * @param list<string> $lines
@@ -127,6 +128,19 @@ function ensureUser(IUserManager $userManager, string $uid, string $displayName,
 	$user->setDisplayName($displayName);
 
 	return $user;
+}
+
+/**
+ * Switch a fresh account to the Russian interface. An existing preference set
+ * in the personal settings is left untouched.
+ */
+function ensureUserLanguage(IConfig $config, string $uid): void {
+	if ($config->getUserValue($uid, 'core', 'lang', '') === '') {
+		$config->setUserValue($uid, 'core', 'lang', 'ru');
+	}
+	if ($config->getUserValue($uid, 'core', 'locale', '') === '') {
+		$config->setUserValue($uid, 'core', 'locale', 'ru_RU');
+	}
 }
 
 function ensureFolder(Folder $parent, string $name): Folder {
@@ -243,6 +257,8 @@ $accounts = [
 $userManager = Server::get(IUserManager::class);
 /** @var IGroupManager $groupManager */
 $groupManager = Server::get(IGroupManager::class);
+/** @var IConfig $config */
+$config = Server::get(IConfig::class);
 /** @var MediCloudService $service */
 $service = Server::get(MediCloudService::class);
 
@@ -258,6 +274,7 @@ if ($group === null) {
 foreach ($accounts as $uid => $account) {
 	$user = ensureUser($userManager, $uid, $account['displayName'], $password);
 	$group->addUser($user);
+	ensureUserLanguage($config, $uid);
 
 	$userFolder = Server::get(IRootFolder::class)->getUserFolder($uid);
 	$folder = ensureFolder($userFolder, DEV_FOLDER);
