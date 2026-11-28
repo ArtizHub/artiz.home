@@ -363,15 +363,6 @@ production stack, and `./artiz-home.sh status` keeps showing only production
 services. Remove the dev volumes with `./artiz-dev.sh reset` when the seeded
 data is no longer needed.
 
-### Development container
-
-The `artiz.home` Dev Container remains available for development. Adminer and
-Mailhog are disabled by default there; enable them explicitly with:
-
-```sh
-docker compose -f .devcontainer/docker-compose.yml --profile dev-tools up -d adminer mailhog
-```
-
 ## Roadmap
 
 Planned work on this setup and the adjacent applications is tracked in
