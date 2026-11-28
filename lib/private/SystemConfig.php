@@ -39,6 +39,7 @@ class SystemConfig {
 		'secret' => true,
 		'updater.secret' => true,
 		'updater.server.url' => true,
+		'updater.registry.token' => true,
 		'trusted_proxies' => true,
 		'preview_imaginary_url' => true,
 		'preview_imaginary_key' => true,

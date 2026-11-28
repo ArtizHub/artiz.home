@@ -8,6 +8,7 @@
 
 namespace Test\Updater;
 
+use OC\Updater\RegistryReleaseCheck;
 use OC\Updater\VersionCheck;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Http\Client\IClientService;
@@ -28,6 +29,7 @@ class VersionCheckTest extends \Test\TestCase {
 	private IRegistry&MockObject $registry;
 	private LoggerInterface&MockObject $logger;
 	private ITimeFactory&MockObject $timeFactory;
+	private RegistryReleaseCheck&MockObject $registryReleaseCheck;
 
 	#[\Override]
 	protected function setUp(): void {
@@ -45,6 +47,7 @@ class VersionCheckTest extends \Test\TestCase {
 			->willReturn(false);
 		$this->logger = $this->createMock(LoggerInterface::class);
 		$this->timeFactory = $this->createMock(ITimeFactory::class);
+		$this->registryReleaseCheck = $this->createMock(RegistryReleaseCheck::class);
 		$this->updater = $this->getMockBuilder(VersionCheck::class)
 			->onlyMethods(['getUrlContent'])
 			->setConstructorArgs([
@@ -56,6 +59,7 @@ class VersionCheckTest extends \Test\TestCase {
 				$this->registry,
 				$this->logger,
 				$this->timeFactory,
+				$this->registryReleaseCheck,
 			])
 			->getMock();
 	}
@@ -125,10 +129,11 @@ class VersionCheckTest extends \Test\TestCase {
 			->with('core', 'installedat')
 			->willReturn('installedat');
 		$this->config
-			->expects($this->once())
 			->method('getSystemValueString')
-			->with('updater.server.url', 'https://updates.nextcloud.com/updater_server/')
-			->willReturnArgument(1);
+			->willReturnMap([
+				['updater.registry.image', '', ''],
+				['updater.server.url', 'https://updates.nextcloud.com/updater_server/', 'https://updates.nextcloud.com/updater_server/'],
+			]);
 		$this->appConfig
 			->expects($this->once())
 			->method('setValueInt')
@@ -180,10 +185,11 @@ class VersionCheckTest extends \Test\TestCase {
 			->with('core', 'installedat')
 			->willReturn('installedat');
 		$this->config
-			->expects($this->once())
 			->method('getSystemValueString')
-			->with('updater.server.url', 'https://updates.nextcloud.com/updater_server/')
-			->willReturnArgument(1);
+			->willReturnMap([
+				['updater.registry.image', '', ''],
+				['updater.server.url', 'https://updates.nextcloud.com/updater_server/', 'https://updates.nextcloud.com/updater_server/'],
+			]);
 		$this->appConfig
 			->expects($this->once())
 			->method('setValueInt')
@@ -237,10 +243,11 @@ class VersionCheckTest extends \Test\TestCase {
 			->with('core', 'installedat')
 			->willReturn('installedat');
 		$this->config
-			->expects($this->once())
 			->method('getSystemValueString')
-			->with('updater.server.url', 'https://updates.nextcloud.com/updater_server/')
-			->willReturnArgument(1);
+			->willReturnMap([
+				['updater.registry.image', '', ''],
+				['updater.server.url', 'https://updates.nextcloud.com/updater_server/', 'https://updates.nextcloud.com/updater_server/'],
+			]);
 		$this->appConfig
 			->expects($this->once())
 			->method('setValueInt')
@@ -293,10 +300,11 @@ class VersionCheckTest extends \Test\TestCase {
 			->with('core', 'installedat')
 			->willReturn('installedat');
 		$this->config
-			->expects($this->once())
 			->method('getSystemValueString')
-			->with('updater.server.url', 'https://updates.nextcloud.com/updater_server/')
-			->willReturnArgument(1);
+			->willReturnMap([
+				['updater.registry.image', '', ''],
+				['updater.server.url', 'https://updates.nextcloud.com/updater_server/', 'https://updates.nextcloud.com/updater_server/'],
+			]);
 		$this->appConfig
 			->expects($this->once())
 			->method('setValueInt')
@@ -351,10 +359,11 @@ class VersionCheckTest extends \Test\TestCase {
 			->with('core', 'installedat')
 			->willReturn('installedat');
 		$this->config
-			->expects($this->once())
 			->method('getSystemValueString')
-			->with('updater.server.url', 'https://updates.nextcloud.com/updater_server/')
-			->willReturnArgument(1);
+			->willReturnMap([
+				['updater.registry.image', '', ''],
+				['updater.server.url', 'https://updates.nextcloud.com/updater_server/', 'https://updates.nextcloud.com/updater_server/'],
+			]);
 		$this->appConfig
 			->expects($this->once())
 			->method('setValueInt')
@@ -380,6 +389,57 @@ class VersionCheckTest extends \Test\TestCase {
 			->method('getUrlContent')
 			->with($this->buildUpdateUrl('https://updates.nextcloud.com/updater_server/', $lastUpdateDate))
 			->willReturn($updateXml);
+
+		$this->assertSame($expectedResult, $this->updater->check());
+	}
+
+	public function testCheckWithRegistry(): void {
+		$lastUpdateDate = time();
+		$expectedResult = [
+			'version' => '1.1.0.0',
+			'versionstring' => '1.1.0',
+			'url' => 'https://github.com/ArtizHub/pkgs/container/artiz-home',
+			'web' => 'https://github.com/ArtizHub/pkgs/container/artiz-home',
+			'changes' => '',
+			'autoupdater' => '0',
+			'eol' => '0',
+		];
+
+		$this->config
+			->method('getSystemValueBool')
+			->with('has_internet_connection', true)
+			->willReturn(true);
+		$this->appConfig
+			->method('getValueInt')
+			->with('core', 'lastupdatedat')
+			->willReturn(0);
+		$this->config
+			->method('getAppValue')
+			->willReturnMap([
+				['core', 'installedat', '', 'installedat'],
+			]);
+		$this->config
+			->method('getSystemValueString')
+			->willReturnMap([
+				['updater.registry.image', '', 'ghcr.io/artizhub/artiz-home'],
+			]);
+		$this->appConfig
+			->expects($this->once())
+			->method('setValueInt')
+			->with('core', 'lastupdatedat', $lastUpdateDate);
+		$this->config
+			->expects($this->once())
+			->method('setAppValue')
+			->with('core', 'lastupdateResult', json_encode($expectedResult));
+		$this->timeFactory
+			->method('getTime')
+			->willReturn($lastUpdateDate);
+
+		$this->registryReleaseCheck
+			->expects($this->once())
+			->method('check')
+			->with('ghcr.io/artizhub/artiz-home')
+			->willReturn($expectedResult);
 
 		$this->assertSame($expectedResult, $this->updater->check());
 	}

@@ -1061,6 +1061,41 @@ $CONFIG = [
 	'updater.server.url' => 'https://updates.nextcloud.com/updater_server/',
 
 	/**
+	 * Container image that publishes the releases of this instance, for example
+	 * ``ghcr.io/artizhub/artiz-home``. When set, the update check reads the
+	 * version tags of that image from the registry instead of querying the
+	 * update server. Only plain version tags are considered, so the release
+	 * workflow has to push tags such as ``1.1.0``.
+	 *
+	 * Defaults to ``''`` (the update server is used)
+	 */
+	'updater.registry.image' => '',
+
+	/**
+	 * Base URL of the registry API used by ``updater.registry.image``. Set it
+	 * for a self-hosted registry that does not answer on ``https://<host>``.
+	 *
+	 * Defaults to ``''`` (derived from the image reference)
+	 */
+	'updater.registry.url' => '',
+
+	/**
+	 * Access token for a private registry. Public images are read with an
+	 * anonymous token, so this is only needed when the image is not public.
+	 *
+	 * Defaults to ``''``
+	 */
+	'updater.registry.token' => '',
+
+	/**
+	 * Web page describing the release, linked from the administration
+	 * overview. Defaults to the package page of the image on ghcr.io.
+	 *
+	 * Defaults to ``''``
+	 */
+	'updater.registry.web' => '',
+
+	/**
 	 * The channel that Nextcloud should use to look for updates
 	 *
 	 * Supported values:

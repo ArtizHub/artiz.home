@@ -28,6 +28,7 @@ class VersionCheck {
 		private IRegistry $registry,
 		private LoggerInterface $logger,
 		private ITimeFactory $timeFactory,
+		private RegistryReleaseCheck $registryReleaseCheck,
 	) {
 	}
 
@@ -47,13 +48,20 @@ class VersionCheck {
 			return json_decode($this->config->getAppValue('core', 'lastupdateResult'), true);
 		}
 
-		$updaterUrl = $this->config->getSystemValueString('updater.server.url', 'https://updates.nextcloud.com/updater_server/');
-
 		$this->appConfig->setValueInt('core', 'lastupdatedat', $this->timeFactory->getTime());
 
 		if ($this->config->getAppValue('core', 'installedat', '') === '') {
 			$this->config->setAppValue('core', 'installedat', (string)microtime(true));
 		}
+
+		$registryImage = $this->config->getSystemValueString('updater.registry.image', '');
+		if ($registryImage !== '') {
+			$tmp = $this->registryReleaseCheck->check($registryImage);
+			$this->config->setAppValue('core', 'lastupdateResult', json_encode($tmp));
+			return $tmp;
+		}
+
+		$updaterUrl = $this->config->getSystemValueString('updater.server.url', 'https://updates.nextcloud.com/updater_server/');
 
 		$version = Util::getVersion();
 		$version['installed'] = $this->config->getAppValue('core', 'installedat');
