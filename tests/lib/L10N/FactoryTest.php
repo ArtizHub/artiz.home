@@ -420,13 +420,13 @@ class FactoryTest extends TestCase {
 
 	public static function dataGetL10nFilesForApp(): array {
 		return [
-			['', 'de', [\OC::$SERVERROOT . '/core/l10n/de.json']],
-			['core', 'ru', [\OC::$SERVERROOT . '/core/l10n/ru.json']],
+			['', 'ru', [\OC::$SERVERROOT . '/core/l10n/ru.json']],
+			['core', 'en_GB', [\OC::$SERVERROOT . '/core/l10n/en_GB.json']],
 			['lib', 'ru', [\OC::$SERVERROOT . '/lib/l10n/ru.json']],
-			['settings', 'de', [\OC::$SERVERROOT . '/apps/settings/l10n/de.json']],
-			['files', 'de', [\OC::$SERVERROOT . '/apps/files/l10n/de.json']],
+			['settings', 'en_GB', [\OC::$SERVERROOT . '/apps/settings/l10n/en_GB.json']],
+			['files', 'en_GB', [\OC::$SERVERROOT . '/apps/files/l10n/en_GB.json']],
 			['files', '_lang_never_exists_', []],
-			['_app_never_exists_', 'de', [\OC::$SERVERROOT . '/core/l10n/de.json']],
+			['_app_never_exists_', 'ru', [\OC::$SERVERROOT . '/core/l10n/ru.json']],
 		];
 	}
 

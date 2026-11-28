@@ -25,6 +25,11 @@ $locales = array_filter($locales, static function (array $locale) {
 	return is_array(Punic\Data::explodeLocale($locale['code']));
 });
 
+// Only the English and Russian locale families are kept on this instance.
+$locales = array_filter($locales, static function (array $locale) {
+	return str_starts_with($locale['code'], 'en') || str_starts_with($locale['code'], 'ru');
+});
+
 $locales = array_values($locales);
 
 if (file_put_contents(__DIR__ . '/locales.json', json_encode($locales, JSON_PRETTY_PRINT)) === false) {
