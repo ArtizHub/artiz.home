@@ -213,6 +213,11 @@ if [ -n "${ARTIZ_SMTP_HOST:-}" ]; then
 		--value="${ARTIZ_SMTP_FROM_DOMAIN:-${ARTIZ_HOME_DOMAIN:-localhost}}"
 fi
 
+# Example contacts are disabled by default; ensure the flag is off and the
+# existing preset contact is removed. The repair step does the DB cleanup on
+# upgrade; this line keeps the config value in sync on every restart.
+runuser -u www-data -- php occ config:app:set dav enableDefaultContact --value=false 2>/dev/null || true
+
 runuser -u www-data -- php occ background:cron
 
 # Warn when the administrator has no second factor enrolled.

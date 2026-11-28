@@ -60,7 +60,7 @@ class ExampleContactServiceTest extends TestCase {
 		// Invalid vCard missing required FN property
 		$vcardContent = "BEGIN:VCARD\nVERSION:3.0\nEND:VCARD";
 		$this->appConfig->method('getAppValueBool')
-			->with('enableDefaultContact', true)
+			->with('enableDefaultContact', false)
 			->willReturn(true);
 		$folder = $this->createMock(ISimpleFolder::class);
 		$file = $this->createMock(ISimpleFile::class);
@@ -84,7 +84,7 @@ class ExampleContactServiceTest extends TestCase {
 		$vcardContent = "BEGIN:VCARD\nVERSION:3.0\nFN:Test User\nUID:$originalUid\nREV:$originalRev\nEND:VCARD";
 
 		$this->appConfig->method('getAppValueBool')
-			->with('enableDefaultContact', true)
+			->with('enableDefaultContact', false)
 			->willReturn(true);
 		$folder = $this->createMock(ISimpleFolder::class);
 		$file = $this->createMock(ISimpleFile::class);
@@ -115,7 +115,7 @@ class ExampleContactServiceTest extends TestCase {
 
 	public function testDefaultContactFileDoesNotExist(): void {
 		$this->appConfig->method('getAppValueBool')
-			->with('enableDefaultContact', true)
+			->with('enableDefaultContact', false)
 			->willReturn(true);
 		$this->appData->method('getFolder')->willThrowException(new NotFoundException());
 
@@ -129,7 +129,7 @@ class ExampleContactServiceTest extends TestCase {
 		$vcardContent = "BEGIN:VCARD\nVERSION:3.0\nFN:Test User\nEND:VCARD";
 
 		$this->appConfig->method('getAppValueBool')
-			->with('enableDefaultContact', true)
+			->with('enableDefaultContact', false)
 			->willReturn(true);
 		$folder = $this->createMock(ISimpleFolder::class);
 		$file = $this->createMock(ISimpleFile::class);
@@ -198,7 +198,7 @@ class ExampleContactServiceTest extends TestCase {
 
 	public function testDefaultContactIsNotCreatedIfEnabled(): void {
 		$this->appConfig->method('getAppValueBool')
-			->with('enableDefaultContact', true)
+			->with('enableDefaultContact', false)
 			->willReturn(false);
 		$this->logger->expects($this->never())
 			->method('error');
@@ -216,7 +216,7 @@ class ExampleContactServiceTest extends TestCase {
 	public function testIsDefaultContactEnabled(bool $enabled): void {
 		$this->appConfig->expects(self::once())
 			->method('getAppValueBool')
-			->with('enableDefaultContact', true)
+			->with('enableDefaultContact', false)
 			->willReturn($enabled);
 
 		$this->assertEquals($enabled, $this->service->isDefaultContactEnabled());

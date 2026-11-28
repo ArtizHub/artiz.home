@@ -47,6 +47,7 @@
 			<step>OCA\DAV\Migration\RemoveOrphanEventsAndContacts</step>
 			<step>OCA\DAV\Migration\RemoveClassifiedEventActivity</step>
 			<step>OCA\DAV\Migration\RemoveDeletedUsersCalendarSubscriptions</step>
+			<step>OCA\DAV\Migration\RemoveExampleContacts</step>
 			<!-- expensive steps -->
 			<step>OCA\DAV\Migration\DeleteSchedulingObjects</step>
 		</post-migration>

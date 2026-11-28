@@ -23,6 +23,8 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\Uid\Uuid;
 
 class ExampleContactService {
+	public const DEFAULT_CONTACT_URI = 'default';
+
 	private readonly IAppData $appData;
 
 	public function __construct(
@@ -36,7 +38,7 @@ class ExampleContactService {
 	}
 
 	public function isDefaultContactEnabled(): bool {
-		return $this->appConfig->getAppValueBool('enableDefaultContact', true);
+		return $this->appConfig->getAppValueBool('enableDefaultContact', false);
 	}
 
 	public function setDefaultContactEnabled(bool $value): void {
@@ -154,7 +156,7 @@ class ExampleContactService {
 			return;
 		}
 		try {
-			$this->cardDav->createCard($addressBookId, 'default', $vcard->serialize(), false);
+			$this->cardDav->createCard($addressBookId, self::DEFAULT_CONTACT_URI, $vcard->serialize(), false);
 		} catch (\Exception $e) {
 			$this->logger->error($e->getMessage(), ['exception' => $e]);
 		}
