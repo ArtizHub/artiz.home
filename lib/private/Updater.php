@@ -228,11 +228,11 @@ class Updater extends BasicEmitter {
 		}
 
 		// create empty file in data dir, so we can later find
-		// out that this is indeed a Nextcloud data directory
+		// out that this is indeed an artizhome data directory
 		// (in case it didn't exist before)
 		file_put_contents(
 			$this->config->getSystemValueString('datadirectory', \OC::$SERVERROOT . '/data') . '/.ncdata',
-			"# Nextcloud data directory\n# Do not change this file",
+			"# artizhome data directory\n# Do not change this file",
 		);
 
 		// pre-upgrade repairs
@@ -293,6 +293,7 @@ class Updater extends BasicEmitter {
 		// only set the final version if everything went well
 		$this->config->setSystemValue('version', implode('.', Util::getVersion()));
 		$this->config->setAppValue('core', 'vendor', $this->getVendor());
+		$this->config->deleteAppValue('core', 'vendor_migration_from');
 	}
 
 	protected function doCoreUpgrade(): void {

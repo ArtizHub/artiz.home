@@ -58,7 +58,7 @@ class DataDirectoryProtected implements ISetupCheck {
 					$body = stream_get_contents($body, 64);
 				}
 
-				if (str_contains($body, '# Nextcloud data directory')) {
+				if (str_contains($body, '# Nextcloud data directory') || str_contains($body, '# artizhome data directory')) {
 					return SetupResult::error($this->l10n->t('Your data directory and files are probably accessible from the internet. The .htaccess file is not working. It is strongly recommended that you configure your web server so that the data directory is no longer accessible, or move the data directory outside the web server document root.'));
 				}
 			} else {

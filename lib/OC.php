@@ -410,7 +410,7 @@ class OC {
 	}
 
 	private static function getProductName(): string {
-		$productName = 'Nextcloud';
+		$productName = 'artizhome';
 		try {
 			$defaults = new \OC_Defaults();
 			$productName = $defaults->getName();

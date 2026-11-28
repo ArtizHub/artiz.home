@@ -173,7 +173,7 @@ class OC_Util {
 	}
 
 	/**
-	 * Check if the current server environment configuration is suitable for Nextcloud
+	 * Check if the current server environment configuration is suitable for artizhome
 	 *
 	 * @return array arrays with error messages and hints
 	 */
@@ -336,7 +336,7 @@ class OC_Util {
 		foreach ($invalidIniSettings as $setting) {
 			$errors[] = [
 				'error' => $l->t('PHP setting "%s" is not set to "%s".', [$setting[0], var_export($setting[1], true)]),
-				'hint' => $l->t('Adjusting this setting in php.ini will make Nextcloud run again')
+				'hint' => $l->t('Adjusting this setting in php.ini will make artizhome run again')
 			];
 			$webServerRestart = true;
 		}
@@ -359,7 +359,7 @@ class OC_Util {
 			if ($config->getValue($requiredConfig, '') === '' && !\OC::$CLI && $config->getValue('installed', false)) {
 				$errors[] = [
 					'error' => $l->t('The required %s config variable is not configured in the config.php file.', [$requiredConfig]),
-					'hint' => $l->t('Please ask your server administrator to check the Nextcloud configuration.')
+					'hint' => $l->t('Please ask your server administrator to check the artizhome configuration.')
 				];
 			}
 		}
@@ -419,7 +419,7 @@ class OC_Util {
 		if (!file_exists($dataDirectory . '/.ncdata')) {
 			$errors[] = [
 				'error' => $l->t('Your data directory is invalid.'),
-				'hint' => $l->t('Ensure there is a file called "%1$s" in the root of the data directory. It should have the content: "%2$s"', ['.ncdata', '# Nextcloud data directory']),
+				'hint' => $l->t('Ensure there is a file called "%1$s" in the root of the data directory. It should have the content: "%2$s"', ['.ncdata', '# artizhome data directory']),
 			];
 		}
 		return $errors;
@@ -573,7 +573,7 @@ class OC_Util {
 	}
 
 	/**
-	 * Determine whether this Nextcloud Server instance requires an upgrade.
+	 * Determine whether this artizhome Server instance requires an upgrade.
 	 *
 	 * Compares the version stored in config.php ("installed" version) with the
 	 * version reported by the running codebase ("code" version). Returns true
@@ -581,7 +581,7 @@ class OC_Util {
 	 *
 	 * Notes:
 	 * - "installed" refers to the version recorded in config.php.
-	 * - "code" refers to the version of the running Nextcloud Server code (version.php).
+	 * - "code" refers to the version of the running artizhome Server code (version.php).
 	 * - Blocks unsupported downgrades (code older than installed), but does NOT validate
 	 *	 whether an upgrade path is supported (e.g., skipping major versions like 28->30).
 	 *   Callers are expected to check that on their own.
@@ -609,6 +609,12 @@ class OC_Util {
 
 		// codebase older: downgrade attempt
 		if (version_compare($codeVersion, $installedVersion, '<')) {
+			// A vendor change re-bases the versioning scheme, so the lower
+			// version is a migration rather than a downgrade.
+			if (self::isVendorMigration($installedVersion)) {
+				return true;
+			}
+
 			// allow downgrade only in debug and when major.minor match
 			if ($config->getValue('debug', false)) {
 				$installedMajorMinor = self::getMajorMinor($installedVersion);
@@ -626,7 +632,7 @@ class OC_Util {
 				[ 'installed' => $installedVersion, 'code' => $codeVersion, 'app' => 'core', ]
 			);
 			throw new HintException(sprintf(
-				'Downgrading Nextcloud from %s to %s is not supported and may corrupt your instance (database and data directory). '
+				'Downgrading artizhome from %s to %s is not supported and may corrupt your instance (database and data directory). '
 				. 'Restore a full backup (code, database, and data directory) taken before the change, '
 				. 'or restore the previous codebase so that it matches the installed version (version %s).',
 				$installedVersion, $codeVersion, $installedVersion
@@ -653,5 +659,50 @@ class OC_Util {
 		$major = $parts[0];
 		$minor = $parts[1];
 		return $major . '.' . $minor;
+	}
+
+	/**
+	 * Whether the code base was published by a different vendor than the one
+	 * that installed the instance. Such a change re-bases the versioning
+	 * scheme and is handled as a migration, not as a downgrade.
+	 */
+	private static function isVendorMigration(string $installedVersion): bool {
+		$codeVendor = self::getCodeVendor();
+		if ($codeVendor === '') {
+			return false;
+		}
+
+		$config = Server::get(IConfig::class);
+		$installedVendor = $config->getAppValue('core', 'vendor', '');
+
+		// The migration was already recorded for this installed version, keep
+		// allowing the re-based version until the upgrade has been executed.
+		if ($installedVendor === $codeVendor
+			&& $config->getAppValue('core', 'vendor_migration_from', '') === $installedVersion) {
+			return true;
+		}
+
+		if ($installedVendor === '' || $installedVendor === $codeVendor) {
+			return false;
+		}
+
+		// Remember the new vendor so the updater accepts the migration as well.
+		$config->setAppValue('core', 'vendor', $codeVendor);
+		$config->setAppValue('core', 'vendor_migration_from', $installedVersion);
+		return true;
+	}
+
+	/**
+	 * Vendor declared by the shipped version.php
+	 */
+	private static function getCodeVendor(): string {
+		$versionFile = \OC::$SERVERROOT . '/version.php';
+		if (!is_file($versionFile)) {
+			return '';
+		}
+
+		$vendor = '';
+		require $versionFile;
+		return (string)$vendor;
 	}
 }

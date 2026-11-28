@@ -25,12 +25,12 @@ const ADMIN_INFO = loadState<AdminThemingInfo>('theming', 'adminThemingInfo')
 			<TextField
 				name="name"
 				:label="t('theming', 'Name')"
-				defaultValue="Nextcloud"
+				defaultValue="artizhome"
 				maxlength="250" />
 			<TextField
 				name="url"
 				:label="t('theming', 'Web link')"
-				defaultValue="https://nextcloud.com"
+				defaultValue="https://artiz.home"
 				placeholder="https://…"
 				type="url"
 				maxlength="500" />

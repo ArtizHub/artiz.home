@@ -11,15 +11,20 @@ declare(strict_types=1);
 // between betas, final and RCs. This is _not_ the public version number. Reset minor/patch level
 // when updating major/minor version number.
 
-$OC_Version = [36, 0, 0, 1];
+$OC_Version = [1, 0, 0, 0];
 
 // The human-readable string
-$OC_VersionString = '36.0.0 dev';
+$OC_VersionString = '1.0.0 dev';
 
 $OC_VersionCanBeUpgradedFrom = [
 	'nextcloud' => [
 		'35.0' => true,
 		'36.0' => true,
+	],
+	'artizhome' => [
+		'35.0' => true,
+		'36.0' => true,
+		'1.0' => true,
 	],
 	'owncloud' => [
 		'10.13' => true,
@@ -29,11 +34,11 @@ $OC_VersionCanBeUpgradedFrom = [
 	],
 ];
 
-// default Nextcloud channel
+// default artizhome channel
 $OC_Channel = 'git';
 
 // The build number
 $OC_Build = '';
 
 // Vendor of this package
-$vendor = 'nextcloud';
+$vendor = 'artizhome';

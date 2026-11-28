@@ -9,7 +9,6 @@ use OCP\IConfig;
 use OCP\IURLGenerator;
 use OCP\L10N\IFactory;
 use OCP\Server;
-use OCP\ServerVersion;
 use OCP\Util;
 
 class OC_Defaults {
@@ -34,23 +33,24 @@ class OC_Defaults {
 
 	public function __construct() {
 		$config = Server::get(IConfig::class);
-		$serverVersion = Server::get(ServerVersion::class);
 
-		$this->defaultEntity = 'Nextcloud'; /* e.g. company name, used for footers and copyright notices */
-		$this->defaultName = 'Nextcloud'; /* short name, used when referring to the software */
-		$this->defaultTitle = 'Nextcloud'; /* can be a longer name, for titles */
-		$this->defaultBaseUrl = 'https://nextcloud.com';
+		$this->defaultEntity = 'artizhome'; /* e.g. company name, used for footers and copyright notices */
+		$this->defaultName = 'artizhome'; /* short name, used when referring to the software */
+		$this->defaultTitle = 'artizhome'; /* can be a longer name, for titles */
+		$this->defaultBaseUrl = 'https://artiz.home';
 		$this->defaultSyncClientUrl = $config->getSystemValue('customclient_desktop', 'https://nextcloud.com/install/#install-clients');
 		$this->defaultiOSClientUrl = $config->getSystemValue('customclient_ios', 'https://geo.itunes.apple.com/us/app/nextcloud/id1125420102?mt=8');
 		$this->defaultiTunesAppId = $config->getSystemValue('customclient_ios_appid', '1125420102');
 		$this->defaultAndroidClientUrl = $config->getSystemValue('customclient_android', 'https://play.google.com/store/apps/details?id=com.nextcloud.client');
 		$this->defaultFDroidClientUrl = $config->getSystemValue('customclient_fdroid', 'https://f-droid.org/packages/com.nextcloud.client/');
 		$this->defaultDocBaseUrl = 'https://docs.nextcloud.com';
-		$this->defaultDocVersion = $serverVersion->getMajorVersion(); // used to generate doc links
+		// Documentation links follow the upstream documentation set the code base is derived from,
+		// not the artizhome release number.
+		$this->defaultDocVersion = '36'; // used to generate doc links
 		$this->defaultColorBackground = '#00679e';
 		$this->defaultColorPrimary = '#00679e';
 		$this->defaultTextColorPrimary = '#ffffff';
-		$this->defaultProductName = 'Nextcloud';
+		$this->defaultProductName = 'artizhome';
 
 		$themePath = OC::$SERVERROOT . '/themes/' . OC_Util::getTheme() . '/defaults.php';
 		if (file_exists($themePath)) {

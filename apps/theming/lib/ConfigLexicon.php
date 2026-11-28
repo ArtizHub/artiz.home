@@ -70,8 +70,8 @@ class ConfigLexicon implements ILexicon {
 			new Entry(
 				self::PRODUCT_NAME,
 				ValueType::STRING,
-				defaultRaw: 'Nextcloud',
-				definition: 'The name of the software running on this instance (usually "Nextcloud").',
+				defaultRaw: 'artizhome',
+				definition: 'The name of the software running on this instance (usually "artizhome").',
 			),
 			new Entry(
 				self::INSTANCE_NAME,

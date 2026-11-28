@@ -471,11 +471,11 @@ class Setup {
 		$installer->installShippedApps(false, $output);
 
 		// create empty file in data dir, so we can later find
-		// out that this is indeed a Nextcloud data directory
+		// out that this is indeed an artizhome data directory
 		$this->outputDebug($output, 'Setup data directory');
 		file_put_contents(
 			$config->getSystemValueString('datadirectory', \OC::$SERVERROOT . '/data') . '/.ncdata',
-			"# Nextcloud data directory\n# Do not change this file",
+			"# artizhome data directory\n# Do not change this file",
 		);
 
 		// Update .htaccess files

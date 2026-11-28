@@ -96,7 +96,7 @@
 				<a
 					:title="lastCheckedOnString"
 					:aria-label="lastCheckedOnString"
-					href="https://nextcloud.com/changelog/"
+					href="https://artiz.home/changelog/"
 					class="details"
 					target="_blank">
 					<IconInformationOutline class="icon" :size="16" />
@@ -274,7 +274,7 @@ export default defineComponent({
 
 		noteDelayedStableString() {
 			return t('updatenotification', 'Note that after a new release the update only shows up after the first minor release or later. We roll out new versions spread out over time and sometimes skip a version when issues are found. Learn more about updates and release channels at {link}')
-				.replace('{link}', '<a href="https://nextcloud.com/release-channels/">https://nextcloud.com/release-channels/</a>')
+				.replace('{link}', '<a href="https://artiz.home/release-channels/">https://artiz.home/release-channels/</a>')
 		},
 
 		lastCheckedOnString() {
