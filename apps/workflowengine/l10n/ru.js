@@ -45,7 +45,7 @@ OC.L10N.register(
     "Check #%s does not exist" : "Проверка #%s не существует",
     "Check %s is invalid or does not exist" : "Проверка %s неверна или не существует",
     "Flow" : "Обработка файлов",
-    "Nextcloud workflow engine" : "Механизм обработки Nextcloud",
+    "Nextcloud workflow engine" : "Механизм обработки artizhome",
     "Filter" : "Фильтр",
     "Select a filter" : "Выберите фильтр",
     "Comparator" : "Оператор сравнения",

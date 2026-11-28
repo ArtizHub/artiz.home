@@ -3,7 +3,7 @@ OC.L10N.register(
     {
     "Dashboard" : "Виджеты",
     "Dashboard app" : "Приложение «Виджеты»",
-    "Start your day informed\n\nThe Nextcloud Dashboard is your starting point of the day, giving you an overview of your upcoming appointments, urgent emails, chat messages, incoming tickets, latest tweets and much more! People can add the widgets they like and change the background to their liking." : "Начинайте день с главного\n\nВиджеты Nextcloud — отправная точка вашего дня: предстоящие встречи, срочные письма, сообщения чата, входящие заявки, последние твиты и многое другое. Можно добавлять нужные виджеты и менять фон по своему вкусу.",
+    "Start your day informed\n\nThe Nextcloud Dashboard is your starting point of the day, giving you an overview of your upcoming appointments, urgent emails, chat messages, incoming tickets, latest tweets and much more! People can add the widgets they like and change the background to their liking." : "Начинайте день с главного\n\nВиджеты artizhome — отправная точка вашего дня: предстоящие встречи, срочные письма, сообщения чата, входящие заявки, последние твиты и многое другое. Можно добавлять нужные виджеты и менять фон по своему вкусу.",
     "Weather" : "Погода",
     "Status" : "Статус",
     "Good morning" : "Доброе утро",

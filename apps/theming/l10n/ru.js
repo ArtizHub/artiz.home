@@ -54,7 +54,7 @@ OC.L10N.register(
     "Prevents animations, such as scaling or panning large objects, that can trigger discomfort for those with vestibular motion disorders." : "Отключает анимацию — например, масштабирование или прокрутку крупных объектов, — которая может вызывать дискомфорт у людей с вестибулярными нарушениями.",
     "Legal notice" : "Правовая информация",
     "Privacy policy" : "Политика конфиденциальности",
-    "Adjust the Nextcloud theme" : "Настройка оформления Nextcloud",
+    "Adjust the Nextcloud theme" : "Настройка оформления artizhome",
     "Could not set global default apps" : "Не удалось установить глобальные приложения по умолчанию.",
     "Navigation bar settings" : "Параметры панели навигации",
     "Default app" : "Приложение по умолчанию",
