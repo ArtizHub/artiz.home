@@ -208,17 +208,19 @@ class L10nTest extends TestCase {
 	}
 
 	public function testFactoryGetLanguageCode(): void {
-		$l = $this->getFactory()->get('lib', 'de');
-		$this->assertEquals('de', $l->getLanguageCode());
+		$l = $this->getFactory()->get('lib', 'ru');
+		$this->assertEquals('ru', $l->getLanguageCode());
 	}
 
 	public function testServiceGetLanguageCode(): void {
-		$l = Util::getL10N('lib', 'de');
-		$this->assertEquals('de', $l->getLanguageCode());
+		$l = Util::getL10N('lib', 'ru');
+		$this->assertEquals('ru', $l->getLanguageCode());
 	}
 
 	public function testWeekdayName(): void {
-		$l = Util::getL10N('lib', 'de');
+		// The weekday name comes from the locale, not from the translation file,
+		// so the locale is set explicitly instead of using the instance default.
+		$l = new L10N($this->getFactory(), 'test', 'de', 'de_DE', []);
 		$this->assertEquals('Mo.', $l->l('weekdayName', new \DateTime('2017-11-6'), ['width' => 'abbreviated']));
 	}
 
@@ -238,11 +240,9 @@ class L10nTest extends TestCase {
 		return [
 			'en_US' => ['en_US', 'en'],
 			'en_UK' => ['en_UK', 'en'],
-			'de_DE' => ['de_DE', 'de_DE'],
-			'de_AT' => ['de_AT', 'de'],
-			'es_EC' => ['es_EC', 'es_EC'],
-			'fi_FI' => ['fi_FI', 'fi'],
-			'zh_CN' => ['zh_CN', 'zh_CN'],
+			'en_GB' => ['en_GB', 'en_GB'],
+			'ru_RU' => ['ru_RU', 'ru'],
+			'ru' => ['ru', 'ru'],
 		];
 	}
 }
