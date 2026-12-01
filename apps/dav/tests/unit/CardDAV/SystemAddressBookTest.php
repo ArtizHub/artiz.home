@@ -12,7 +12,6 @@ namespace OCA\DAV\Tests\unit\CardDAV;
 use OC\AppFramework\Http\Request;
 use OCA\DAV\CardDAV\SyncService;
 use OCA\DAV\CardDAV\SystemAddressbook;
-use OCA\Federation\TrustedServers;
 use OCP\Accounts\IAccountManager;
 use OCP\IConfig;
 use OCP\IGroup;
@@ -37,7 +36,6 @@ class SystemAddressBookTest extends TestCase {
 	private IUserSession&MockObject $userSession;
 	private IRequest&MockObject $request;
 	private array $server;
-	private TrustedServers&MockObject $trustedServers;
 	private IGroupManager&MockObject $groupManager;
 	private SystemAddressbook $addressBook;
 
@@ -59,7 +57,6 @@ class SystemAddressBookTest extends TestCase {
 			'PHP_AUTH_PW' => 'shared123',
 		];
 		$this->request->method('__get')->with('server')->willReturn($this->server);
-		$this->trustedServers = $this->createMock(TrustedServers::class);
 		$this->groupManager = $this->createMock(IGroupManager::class);
 
 		$this->addressBook = new SystemAddressbook(
@@ -69,7 +66,7 @@ class SystemAddressBookTest extends TestCase {
 			$this->config,
 			$this->userSession,
 			$this->request,
-			$this->trustedServers,
+			null,
 			$this->groupManager,
 		);
 	}
@@ -114,55 +111,6 @@ VCF;
 		self::assertCount(1, $children);
 	}
 
-	public function testGetFilteredChildForFederation(): void {
-		$this->config->expects(self::exactly(3))
-			->method('getAppValue')
-			->willReturnMap([
-				['core', 'shareapi_allow_share_dialog_user_enumeration', 'yes', 'yes'],
-				['core', 'shareapi_restrict_user_enumeration_to_group', 'no', 'no'],
-				['core', 'shareapi_restrict_user_enumeration_to_phone', 'no', 'no'],
-			]);
-		$this->trustedServers->expects(self::once())
-			->method('getServers')
-			->willReturn([
-				[
-					'shared_secret' => 'shared123',
-				],
-			]);
-		$vcfWithScopes = <<<VCF
-BEGIN:VCARD
-VERSION:3.0
-PRODID:-//Sabre//Sabre VObject 4.4.2//EN
-UID:admin
-FN;X-NC-SCOPE=v2-federated:admin
-N;X-NC-SCOPE=v2-federated:admin;;;;
-ADR;TYPE=OTHER;X-NC-SCOPE=v2-local:Testing test test test;;;;;;
-EMAIL;TYPE=OTHER;X-NC-SCOPE=v2-federated:miau_lalala@gmx.net
-TEL;TYPE=OTHER;X-NC-SCOPE=v2-local:+435454454544
-CLOUD:admin@http://localhost
-END:VCARD
-VCF;
-		$originalCard = [
-			'carddata' => $vcfWithScopes,
-		];
-		$this->cardDavBackend->expects(self::once())
-			->method('getCard')
-			->with(123, 'user.vcf')
-			->willReturn($originalCard);
-
-		$card = $this->addressBook->getChild('user.vcf');
-
-		/** @var VCard $vCard */
-		$vCard = Reader::read($card->get());
-		foreach ($vCard->children() as $child) {
-			$scope = $child->offsetGet('X-NC-SCOPE');
-			if ($scope !== null) {
-				self::assertNotEquals(IAccountManager::SCOPE_PRIVATE, $scope->getValue());
-				self::assertNotEquals(IAccountManager::SCOPE_LOCAL, $scope->getValue());
-			}
-		}
-	}
-
 	public function testGetChildNotFound(): void {
 		$this->config->expects(self::exactly(3))
 			->method('getAppValue')
@@ -170,13 +118,6 @@ VCF;
 				['core', 'shareapi_allow_share_dialog_user_enumeration', 'yes', 'yes'],
 				['core', 'shareapi_restrict_user_enumeration_to_group', 'no', 'no'],
 				['core', 'shareapi_restrict_user_enumeration_to_phone', 'no', 'no'],
-			]);
-		$this->trustedServers->expects(self::once())
-			->method('getServers')
-			->willReturn([
-				[
-					'shared_secret' => 'shared123',
-				],
 			]);
 		$this->expectException(NotFound::class);
 
@@ -391,13 +332,6 @@ VCF;
 				['core', 'shareapi_allow_share_dialog_user_enumeration', 'yes', 'yes'],
 				['core', 'shareapi_restrict_user_enumeration_to_group', 'no', 'no'],
 				['core', 'shareapi_restrict_user_enumeration_to_phone', 'no', 'no'],
-			]);
-		$this->trustedServers
-			->method('getServers')
-			->willReturn([
-				[
-					'shared_secret' => 'shared123',
-				],
 			]);
 		$cardData = <<<VCF
 BEGIN:VCARD
