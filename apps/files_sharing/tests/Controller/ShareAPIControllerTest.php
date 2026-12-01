@@ -11,7 +11,6 @@ namespace OCA\Files_Sharing\Tests\Controller;
 use OC\Files\Cache\CacheDependencies;
 use OC\Files\Storage\Wrapper\Wrapper;
 use OC\Files\View;
-use OCA\Federation\TrustedServers;
 use OCA\Files_Sharing\Controller\ShareAPIController;
 use OCA\Files_Sharing\External\Storage;
 use OCA\Files_Sharing\SharedStorage;
@@ -106,7 +105,6 @@ class ShareAPIControllerTest extends TestCase {
 	private IProviderFactory&MockObject $factory;
 	private IMailer&MockObject $mailer;
 	private ITagManager&MockObject $tagManager;
-	private TrustedServers&MockObject $trustedServers;
 
 	protected function setUp(): void {
 		$this->shareManager = $this->createMock(IManager::class);
@@ -146,7 +144,6 @@ class ShareAPIControllerTest extends TestCase {
 		$this->factory = $this->createMock(IProviderFactory::class);
 		$this->mailer = $this->createMock(IMailer::class);
 		$this->tagManager = $this->createMock(ITagManager::class);
-		$this->trustedServers = $this->createMock(TrustedServers::class);
 
 		$this->ocs = new ShareAPIController(
 			$this->appName,
@@ -169,7 +166,7 @@ class ShareAPIControllerTest extends TestCase {
 			$this->mailer,
 			$this->tagManager,
 			$this->getEmailValidatorWithStrictEmailCheck(),
-			$this->trustedServers,
+			null,
 			$this->currentUser,
 		);
 
@@ -198,7 +195,7 @@ class ShareAPIControllerTest extends TestCase {
 				$this->mailer,
 				$this->tagManager,
 				$this->getEmailValidatorWithStrictEmailCheck(),
-				$this->trustedServers,
+				null,
 				$this->currentUser,
 			])->onlyMethods(['formatShare'])
 			->getMock();
@@ -913,7 +910,7 @@ class ShareAPIControllerTest extends TestCase {
 				$this->mailer,
 				$this->tagManager,
 				$this->getEmailValidatorWithStrictEmailCheck(),
-				$this->trustedServers,
+				null,
 				$this->currentUser,
 			])
 			->onlyMethods(['canAccessShare'])
@@ -1618,7 +1615,7 @@ class ShareAPIControllerTest extends TestCase {
 				$this->mailer,
 				$this->tagManager,
 				$this->getEmailValidatorWithStrictEmailCheck(),
-				$this->trustedServers,
+				null,
 				$this->currentUser,
 			])
 			->onlyMethods(['formatShare'])
@@ -1980,7 +1977,7 @@ class ShareAPIControllerTest extends TestCase {
 				$this->mailer,
 				$this->tagManager,
 				$this->getEmailValidatorWithStrictEmailCheck(),
-				$this->trustedServers,
+				null,
 				$this->currentUser,
 			])->onlyMethods(['formatShare'])
 			->getMock();
@@ -2266,7 +2263,7 @@ class ShareAPIControllerTest extends TestCase {
 				$this->mailer,
 				$this->tagManager,
 				$this->getEmailValidatorWithStrictEmailCheck(),
-				$this->trustedServers,
+				null,
 				$this->currentUser,
 			])->onlyMethods(['formatShare'])
 			->getMock();
@@ -2338,7 +2335,7 @@ class ShareAPIControllerTest extends TestCase {
 				$this->mailer,
 				$this->tagManager,
 				$this->getEmailValidatorWithStrictEmailCheck(),
-				$this->trustedServers,
+				null,
 				$this->currentUser,
 			])->onlyMethods(['formatShare'])
 			->getMock();
@@ -2557,7 +2554,7 @@ class ShareAPIControllerTest extends TestCase {
 				$this->mailer,
 				$this->tagManager,
 				$this->getEmailValidatorWithStrictEmailCheck(),
-				$this->trustedServers,
+				null,
 				$this->currentUser,
 			])->onlyMethods(['formatShare'])
 			->getMock();
@@ -3982,7 +3979,6 @@ class ShareAPIControllerTest extends TestCase {
 			'expiration' => '2001-02-03 04:05:06',
 			'share_with' => 'user@server.com',
 			'share_with_displayname' => 'foobar',
-			'is_trusted_server' => false,
 		];
 
 		$result['Remote share'] = self::formatShareCase($shareWithExpects, $methods, $expects);
@@ -3996,7 +3992,6 @@ class ShareAPIControllerTest extends TestCase {
 			'expiration' => '2001-02-03 04:05:06',
 			'share_with' => 'user@server.com',
 			'share_with_displayname' => 'foobar',
-			'is_trusted_server' => false,
 		];
 
 		$result['Remote group share'] = self::formatShareCase($shareWithExpects, $methods, $expects);
@@ -4504,74 +4499,6 @@ class ShareAPIControllerTest extends TestCase {
 		], $result);
 	}
 
-	public static function trustedServerProvider(): array {
-		return [
-			'Trusted server' => [true, true],
-			'Untrusted server' => [false, false],
-		];
-	}
-
-	#[DataProvider(methodName: 'trustedServerProvider')]
-	public function testFormatShareWithFederatedShare(bool $isKnownServer, bool $isTrusted): void {
-		$nodeId = 12;
-		$nodePath = '/test.txt';
-
-		$node = $this->createMock(File::class);
-		$node->method('getId')->willReturn($nodeId);
-		$node->method('getPath')->willReturn($nodePath);
-		$node->method('getInternalPath')->willReturn(ltrim($nodePath, '/'));
-		$mountPoint = $this->createMock(IMountPoint::class);
-		$mountPoint->method('getMountType')->willReturn('local');
-		$node->method('getMountPoint')->willReturn($mountPoint);
-		$node->method('getMimetype')->willReturn('text/plain');
-		$storage = $this->createMock(IStorage::class);
-		$storageCache = $this->createMock(ICache::class);
-		$storageCache->method('getNumericStorageId')->willReturn(1);
-		$storage->method('getCache')->willReturn($storageCache);
-		$storage->method('getId')->willReturn('home::shareOwner');
-		$node->method('getStorage')->willReturn($storage);
-		$parent = $this->createMock(Folder::class);
-		$parent->method('getId')->willReturn(2);
-		$node->method('getParent')->willReturn($parent);
-		$node->method('getSize')->willReturn(1234);
-		$node->method('getMTime')->willReturn(1234567890);
-
-		$share = $this->createShare(
-			1,
-			IShare::TYPE_REMOTE,
-			'recipient@remoteserver.com', // shared with
-			'sender@testserver.com',      // shared by
-			'shareOwner',                 // share owner
-			$node,
-			Constants::PERMISSION_READ,
-			time(),
-			null,
-			2,
-			$nodePath,
-			$nodeId
-		);
-
-		$this->previewManager->method('isAvailable')->with($node)->willReturn(false);
-
-		$userFolder = $this->createMock(IUserFolder::class);
-		$userFolder->method('getFirstNodeById')
-			->with($share->getNodeId())
-			->willReturn($node);
-		$userFolder->method('getRelativePath')
-			->with($node->getPath())
-			->willReturnArgument(0);
-		$this->rootFolder->method('getUserFolder')->with($this->currentUser)->willReturn($userFolder);
-
-		$serverName = 'remoteserver.com';
-		$this->trustedServers->method('isTrustedServer')
-			->with($serverName)
-			->willReturn($isKnownServer);
-
-		$result = $this->invokePrivate($this->ocs, 'formatShare', [$share]);
-
-		$this->assertSame($isTrusted, $result['is_trusted_server']);
-	}
-
 	public function testFormatShareWithFederatedShareWithAtInUsername(): void {
 		$nodeId = 12;
 		$nodePath = '/test.txt';
@@ -4622,14 +4549,9 @@ class ShareAPIControllerTest extends TestCase {
 			->willReturnArgument(0);
 		$this->rootFolder->method('getUserFolder')->with($this->currentUser)->willReturn($userFolder);
 
-		$serverName = 'remoteserver.com';
-		$this->trustedServers->method('isTrustedServer')
-			->with($serverName)
-			->willReturn(true);
-
 		$result = $this->invokePrivate($this->ocs, 'formatShare', [$share]);
 
-		$this->assertTrue($result['is_trusted_server']);
+		$this->assertArrayNotHasKey('is_trusted_server', $result);
 	}
 
 	public function testOwnerCanAlwaysDownload(): void {
