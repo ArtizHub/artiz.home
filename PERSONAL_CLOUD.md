@@ -279,8 +279,11 @@ A release is a git tag and a container image tag with the same version:
    `dev` suffix, for example `1.1.0`, and bump `$OC_Version` when the build
    changes.
 2. Tag the commit `v1.1.0` and push the tag. The `Release image` workflow
-   refuses to publish when the tag and `version.php` disagree, then pushes
-   `ghcr.io/artizhub/artiz-home:1.1.0`, `:1.1` and `:latest`.
+   refuses to publish when the tag and `version.php` disagree, then builds
+   `linux/amd64` and `linux/arm64` into one manifest list and pushes
+   `ghcr.io/artizhub/artiz-home:1.1.0`, `:1.1` and `:latest`. The same tag
+   therefore runs on both hosts; docker resolves the platform during pull.
+   The workflow fails when either platform is missing from the list.
 3. `develop` never reaches production on its own: only a published image tag
    is a release.
 

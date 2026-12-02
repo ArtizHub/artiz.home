@@ -5,6 +5,11 @@
 # $OC_VersionString in version.php, so the tag, the version the instance
 # reports and the image tag never drift apart.
 #
+# The image is built for linux/amd64 and linux/arm64 in one manifest list,
+# so a single tag runs on both hosts and docker resolves the platform
+# during pull. The arm64 stage runs under QEMU on the amd64 runner, which
+# is slow but needs no extra runner.
+#
 # The app submodules live in private repositories, so the job needs an
 # ARTIZ_SUBMODULES_TOKEN secret with read access to them.
 
@@ -54,26 +59,57 @@ jobs:
               exit 1
               ;;
           esac
+      - name: Resolve the image tags
+        id: tags
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          {
+            echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/artiz-home"
+            echo "version=$version"
+            echo "minor=${version%.*}"
+          } >> "$GITHUB_OUTPUT"
+      - name: Set up QEMU for the arm64 stage
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
       - name: Log in to the GitHub container registry
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" \
             | docker login ghcr.io --username "${{ github.actor }}" --password-stdin
       - name: Build and push the image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.personal
+          platforms: linux/amd64,linux/arm64
+          push: true
+          provenance: false
+          sbom: false
+          tags: |
+            ${{ steps.tags.outputs.image }}:${{ steps.tags.outputs.version }}
+            ${{ steps.tags.outputs.image }}:${{ steps.tags.outputs.minor }}
+            ${{ steps.tags.outputs.image }}:latest
+          cache-from: type=gha,scope=artiz-home,cache-compress=true
+          cache-to: type=gha,scope=artiz-home,cache-compress=true,mode=max
+      - name: Verify both platforms were published
         run: |
-          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/artiz-home"
-          version="${GITHUB_REF_NAME#v}"
-          minor="${version%.*}"
-          docker build --file Dockerfile.personal \
-            --tag "$image:$version" \
-            --tag "$image:$minor" \
-            --tag "$image:latest" .
-          docker push --all-tags "$image"
+          image='${{ steps.tags.outputs.image }}'
+          version='${{ steps.tags.outputs.version }}'
+          architectures="$(docker manifest inspect -v "$image:$version" \
+            | jq -r '.. | objects | .architecture? // empty' | sort -u | tr '\n' ' ')"
+          if [ "${architectures// /}" != "amd64arm64" ]; then
+            echo "::error::Expected amd64 and arm64 in $image:$version, got '$architectures'."
+            exit 1
+          fi
+          echo "Published $image:$version for $architectures"
       - name: Summary
         run: |
-          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/artiz-home"
-          version="${GITHUB_REF_NAME#v}"
+          image='${{ steps.tags.outputs.image }}'
+          version='${{ steps.tags.outputs.version }}'
           {
-            echo "Published $image:$version"
+            echo "Published $image:$version for linux/amd64 and linux/arm64"
             echo ""
             echo "Upgrade a personal instance with:"
             echo '```sh'
