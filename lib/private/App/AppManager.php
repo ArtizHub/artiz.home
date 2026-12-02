@@ -1226,6 +1226,9 @@ class AppManager implements IAppManager {
 
 	#[\Override]
 	public function isAppCompatible(string $serverVersion, array $appInfo, bool $ignoreMax = false): bool {
+		// Apps declare their compatibility against Nextcloud, while artizhome
+		// reports its own release number, so the upstream release is compared.
+		$serverVersion = $this->serverVersion->getUpstreamVersion() ?? $serverVersion;
 		return count($this->dependencyAnalyzer->analyzeServerVersion($serverVersion, $appInfo, $ignoreMax)) === 0;
 	}
 

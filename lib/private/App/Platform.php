@@ -11,6 +11,7 @@ namespace OC\App;
 use OCP\IBinaryFinder;
 use OCP\IConfig;
 use OCP\Server;
+use OCP\ServerVersion;
 use OCP\Util;
 
 /**
@@ -35,6 +36,13 @@ class Platform {
 	}
 
 	public function getOcVersion(): string {
+		// artizhome reports its own release number, but apps declare their
+		// compatibility against Nextcloud, so the upstream release is used.
+		$upstreamVersion = Server::get(ServerVersion::class)->getUpstreamVersion();
+		if ($upstreamVersion !== null) {
+			return $upstreamVersion;
+		}
+
 		$v = Util::getVersion();
 		return implode('.', $v);
 	}

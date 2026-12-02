@@ -931,4 +931,29 @@ class AppManagerTest extends TestCase {
 	public function testCleanAppId(string $inputString, string $appid): void {
 		$this->assertEquals($appid, $this->manager->cleanAppId($inputString));
 	}
+
+	public function testIsAppCompatibleChecksUpstreamVersion(): void {
+		$this->serverVersion->method('getUpstreamVersion')->willReturn('36.0');
+
+		$this->assertTrue($this->manager->isAppCompatible('1.0.0', [
+			'dependencies' => [
+				'nextcloud' => ['@attributes' => ['min-version' => '36', 'max-version' => '36']],
+			],
+		]));
+		$this->assertFalse($this->manager->isAppCompatible('1.0.0', [
+			'dependencies' => [
+				'nextcloud' => ['@attributes' => ['min-version' => '37', 'max-version' => '37']],
+			],
+		]));
+	}
+
+	public function testIsAppCompatibleWithoutUpstreamVersion(): void {
+		$this->serverVersion->method('getUpstreamVersion')->willReturn(null);
+
+		$this->assertFalse($this->manager->isAppCompatible('1.0.0', [
+			'dependencies' => [
+				'nextcloud' => ['@attributes' => ['min-version' => '36', 'max-version' => '36']],
+			],
+		]));
+	}
 }

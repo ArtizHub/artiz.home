@@ -21,6 +21,7 @@ readonly class ServerVersion {
 	private array $version;
 	private string $versionString;
 	private string $build;
+	private ?string $upstreamVersion;
 	/** @var 'beta'|'stable'|'enterprise'|'git' */
 	private string $channel;
 
@@ -37,7 +38,9 @@ readonly class ServerVersion {
 		$this->versionString = $OC_VersionString;
 		/** @var string $OC_Build */
 		$this->build = $OC_Build;
-		/** @var string $OC_Channel */
+		/** @var string|null $OC_UpstreamVersion */
+		$this->upstreamVersion = $OC_UpstreamVersion ?? null;
+		/** @var 'beta'|'stable'|'enterprise'|'git' $OC_Channel */
 		$this->channel = $OC_Channel;
 	}
 
@@ -75,6 +78,19 @@ readonly class ServerVersion {
 	 */
 	public function getVersionString(): string {
 		return $this->versionString;
+	}
+
+	/**
+	 * Version of the upstream Nextcloud release this build is based on.
+	 *
+	 * artizhome uses its own release numbers while apps declare their
+	 * compatibility against Nextcloud, so app version checks compare against
+	 * this value. Returns null when the build is plain Nextcloud.
+	 *
+	 * @since 36.0.0
+	 */
+	public function getUpstreamVersion(): ?string {
+		return $this->upstreamVersion;
 	}
 
 	/**

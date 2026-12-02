@@ -16,6 +16,11 @@ $OC_Version = [1, 0, 0, 0];
 // The human-readable string
 $OC_VersionString = '1.0.0 dev';
 
+// The upstream Nextcloud release this build is based on. Apps declare their
+// compatibility against Nextcloud, so app version checks use this value
+// instead of the artizhome release number.
+$OC_UpstreamVersion = '36.0';
+
 $OC_VersionCanBeUpgradedFrom = [
 	'nextcloud' => [
 		'35.0' => true,
