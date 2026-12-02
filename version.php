@@ -14,7 +14,7 @@ declare(strict_types=1);
 $OC_Version = [1, 0, 0, 0];
 
 // The human-readable string
-$OC_VersionString = '1.0.0 dev';
+$OC_VersionString = '1.0.0';
 
 // The upstream Nextcloud release this build is based on. Apps declare their
 // compatibility against Nextcloud, so app version checks use this value
