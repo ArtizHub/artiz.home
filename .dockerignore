@@ -18,6 +18,7 @@ docker/personal/seed-dev.php
 tests
 **/tests
 data
+backups
 config/config.php
 config/*.config.php
 config/autoconfig.php
