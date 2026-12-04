@@ -118,6 +118,10 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env.personal}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.personal}
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env.personal}
+    ports:
+      # Published so a local client can inspect the database. The binding stays
+      # on loopback unless ARTIZ_DB_BIND_ADDRESS points it at another interface.
+      - "${ARTIZ_DB_BIND_ADDRESS:-127.0.0.1}:${ARTIZ_DB_PORT:-5432}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 5s

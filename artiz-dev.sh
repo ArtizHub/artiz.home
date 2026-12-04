@@ -20,6 +20,7 @@ Usage: ./artiz-dev.sh <command>
 
 Environment:
   ARTIZ_DEV_HTTP_PORT     Host port for the dev instance (default 8081)
+  ARTIZ_DEV_DB_PORT       Host port for the dev database (default 5433)
   ARTIZ_DEV_USER_PASSWORD Password for the dev1 and dev2 accounts
 EOF
 }
@@ -63,11 +64,18 @@ env_value() {
 
 DEV_HTTP_PORT="${ARTIZ_DEV_HTTP_PORT:-$(env_value ARTIZ_DEV_HTTP_PORT)}"
 DEV_HTTP_PORT="${DEV_HTTP_PORT:-8081}"
+DEV_DB_PORT="${ARTIZ_DEV_DB_PORT:-$(env_value ARTIZ_DEV_DB_PORT)}"
+DEV_DB_PORT="${DEV_DB_PORT:-5433}"
 DEV_USER_PASSWORD="${ARTIZ_DEV_USER_PASSWORD:-$(env_value ARTIZ_DEV_USER_PASSWORD)}"
 DEV_USER_PASSWORD="${DEV_USER_PASSWORD:-dev-only-password}"
 
 if [[ ! "$DEV_HTTP_PORT" =~ ^[0-9]+$ ]] || (( DEV_HTTP_PORT < 1 || DEV_HTTP_PORT > 65535 )); then
 	echo "ARTIZ_DEV_HTTP_PORT must be a TCP port number, got '$DEV_HTTP_PORT'." >&2
+	exit 2
+fi
+
+if [[ ! "$DEV_DB_PORT" =~ ^[0-9]+$ ]] || (( DEV_DB_PORT < 1 || DEV_DB_PORT > 65535 )); then
+	echo "ARTIZ_DEV_DB_PORT must be a TCP port number, got '$DEV_DB_PORT'." >&2
 	exit 2
 fi
 
@@ -105,6 +113,8 @@ export ARTIZ_HOME_PROXY_NAME=artiz-home-proxy-dev
 export ARTIZ_HOME_PROXY_NETWORK=172.31.241.0/24
 export ARTIZ_HOME_BIND_ADDRESS=127.0.0.1
 export ARTIZ_HOME_HTTP_PORT="$DEV_HTTP_PORT"
+export ARTIZ_DB_BIND_ADDRESS=127.0.0.1
+export ARTIZ_DB_PORT="$DEV_DB_PORT"
 export ARTIZ_HOME_URL="http://127.0.0.1:$DEV_HTTP_PORT"
 export ARTIZ_HOME_TRUSTED_DOMAIN="127.0.0.1:$DEV_HTTP_PORT"
 export ARTIZ_HOME_TLS=0
