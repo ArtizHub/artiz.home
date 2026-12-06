@@ -15,6 +15,7 @@ apps/encryption
 apps/files_external
 apps/user_ldap
 docker/personal/seed-dev.php
+docker/personal/fixtures
 tests
 **/tests
 data

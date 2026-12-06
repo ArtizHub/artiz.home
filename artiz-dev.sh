@@ -11,17 +11,21 @@ usage() {
 Usage: ./artiz-dev.sh <command>
 
   up       Reset the dev volumes, build, start, wait for readiness and seed data
-  seed     Load the development data into a running dev stack
+  seed     Load the fixture data into a running dev stack without resetting it
   stop     Stop the dev containers and keep the dev data
   down     Remove the dev containers and keep the dev data
   reset    Remove the dev containers and the dev volumes
   logs     Follow dev service logs
   status   Show dev service status
 
+The seed loads the fixtures from docker/personal/fixtures, which are produced
+from a real instance by docker/personal/extract-dev-fixtures.sh. user_1 is an
+administrator with every report, user_2 has five reports.
+
 Environment:
   ARTIZ_DEV_HTTP_PORT     Host port for the dev instance (default 8081)
   ARTIZ_DEV_DB_PORT       Host port for the dev database (default 5433)
-  ARTIZ_DEV_USER_PASSWORD Password for the dev1 and dev2 accounts
+  ARTIZ_DEV_USER_PASSWORD Password for the user_1 and user_2 accounts (default qwe)
 EOF
 }
 
@@ -67,7 +71,8 @@ DEV_HTTP_PORT="${DEV_HTTP_PORT:-8081}"
 DEV_DB_PORT="${ARTIZ_DEV_DB_PORT:-$(env_value ARTIZ_DEV_DB_PORT)}"
 DEV_DB_PORT="${DEV_DB_PORT:-5433}"
 DEV_USER_PASSWORD="${ARTIZ_DEV_USER_PASSWORD:-$(env_value ARTIZ_DEV_USER_PASSWORD)}"
-DEV_USER_PASSWORD="${DEV_USER_PASSWORD:-dev-only-password}"
+DEV_USER_PASSWORD="${DEV_USER_PASSWORD:-qwe}"
+FIXTURES_DIR="$ROOT/docker/personal/fixtures"
 
 if [[ ! "$DEV_HTTP_PORT" =~ ^[0-9]+$ ]] || (( DEV_HTTP_PORT < 1 || DEV_HTTP_PORT > 65535 )); then
 	echo "ARTIZ_DEV_HTTP_PORT must be a TCP port number, got '$DEV_HTTP_PORT'." >&2
@@ -149,11 +154,20 @@ seed_stack() {
 		exit 1
 	fi
 
-	echo "Loading the development data..."
+	if [[ ! -f "$FIXTURES_DIR/snapshot.json" ]] || [[ ! -d "$FIXTURES_DIR/pdf" ]]; then
+		echo "The dev fixtures are missing. Run docker/personal/extract-dev-fixtures.sh first." >&2
+		exit 1
+	fi
+
+	echo "Loading the fixture data..."
 	docker cp "$ROOT/docker/personal/seed-dev.php" "$container:/tmp/artiz-seed-dev.php"
-	compose exec -T -e ARTIZ_DEV_USER_PASSWORD="$DEV_USER_PASSWORD" -u www-data nextcloud-pg \
+	docker cp "$FIXTURES_DIR" "$container:/tmp/artiz-fixtures"
+	compose exec -T \
+		-e ARTIZ_DEV_USER_PASSWORD="$DEV_USER_PASSWORD" \
+		-e ARTIZ_DEV_FIXTURES=/tmp/artiz-fixtures \
+		-u www-data nextcloud-pg \
 		php /tmp/artiz-seed-dev.php
-	compose exec -T nextcloud-pg rm -f /tmp/artiz-seed-dev.php
+	compose exec -T nextcloud-pg rm -rf /tmp/artiz-seed-dev.php /tmp/artiz-fixtures
 }
 
 case "$1" in
@@ -171,7 +185,7 @@ case "$1" in
 		seed_stack
 
 		printf 'Dev artiz.home is available at http://127.0.0.1:%s\n' "$DEV_HTTP_PORT"
-		printf 'Sign in as dev1 or dev2 with the password from ARTIZ_DEV_USER_PASSWORD.\n'
+		printf 'Sign in as user_1 (administrator) or user_2 with the password from ARTIZ_DEV_USER_PASSWORD (default qwe).\n'
 		;;
 	seed)
 		seed_stack

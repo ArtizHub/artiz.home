@@ -392,15 +392,29 @@ a local `artiz.lab` checkout is not required.
 ./artiz-dev.sh status
 ```
 
-`up` removes the dev volumes first, so every run starts from an empty database.
-It then builds the `artiz-home:dev` image, starts the containers and waits for
-the instance to finish installing. The seed creates the `dev1` and `dev2`
-accounts in the `dev-users` group with the password from
-`ARTIZ_DEV_USER_PASSWORD`, writes three and two English laboratory report PDFs
-with collection dates into the `Лабораторные анализы` folder, parses them
-synchronously, maps the English parameter names to the default Russian
-indicators and enables automatic parsing. Both accounts start with charts for
-ALT, AST, bilirubin, blood count and tacrolimus results.
+The seed loads the fixtures from `docker/personal/fixtures/`, which are not
+stored in Git. Generate them once from an existing instance with
+`docker/personal/extract-dev-fixtures.sh`. The script reads the
+`artiz-home-db`, `artiz-home-data` and `artiz-home-config` volumes without
+modifying them, copies the database into a throwaway volume, exports the
+`medi_cloud` data of the account with the most measurements, and copies only
+the report PDFs that produced measurements. Other files, photos, group folders
+and the remaining accounts are not included.
+
+The seed creates two anonymised accounts with the password from
+`ARTIZ_DEV_USER_PASSWORD` (default `qwe`):
+
+- `user_1` is an administrator and receives every report from the fixture,
+  together with its measurements, aliases, exclusions, groups, personal
+  settings and unit merges;
+- `user_2` receives five reports evenly spread over the reporting period and
+  the same configuration, which keeps the per-account data isolation testable.
+
+`up` removes the dev volumes first, so every run starts from an empty database
+and rebuilds the fixture; a change made in the previous run is gone. `seed`
+rebuilds the same state without touching the volumes. The fixture contains
+personal medical data, so keep `docker/personal/fixtures/` private: it is
+excluded from Git and from the image, and it must not be published.
 
 The dev stack does not share containers, volumes, networks or ports with the
 production stack, and `./artiz-home.sh status` keeps showing only production

@@ -10,6 +10,8 @@
 /config/mount.php
 /.env.personal
 /backups
+# Personal fixtures for the dev seed, extracted from a real instance.
+/docker/personal/fixtures/
 /apps/inc.php
 /assets
 /.htaccess
