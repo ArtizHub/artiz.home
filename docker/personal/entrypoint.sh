@@ -129,6 +129,16 @@ fi
 runuser -u www-data -- php occ app:disable \
 	dashboard weather_status files_reminders user_status contactsinteraction \
 	systemtags webhook_listeners federation sharebymail
+# Federated file sharing is not offered: the instance neither sends nor accepts
+# server-to-server shares, and the lookup server is off. The federatedfilesharing
+# app itself stays enabled because files_sharing loads its share provider class
+# for every share type.
+runuser -u www-data -- php occ config:app:set files_sharing outgoing_server2server_share_enabled --value=no
+runuser -u www-data -- php occ config:app:set files_sharing incoming_server2server_share_enabled --value=no
+runuser -u www-data -- php occ config:app:set files_sharing outgoing_server2server_group_share_enabled --value=no
+runuser -u www-data -- php occ config:app:set files_sharing incoming_server2server_group_share_enabled --value=no
+runuser -u www-data -- php occ config:app:set files_sharing lookupServerEnabled --value=no
+runuser -u www-data -- php occ config:app:set files_sharing lookupServerUploadEnabled --value=no
 runuser -u www-data -- php occ config:system:set appstoreenabled \
 	--type=boolean --value=false
 runuser -u www-data -- php occ config:app:set core appstore_link_shown \

@@ -147,6 +147,26 @@ disabled on startup, and the upstream signup link on the login page is hidden.
 The app store is disabled and its Apps navigation entry is hidden; mandatory core
 components remain in the image.
 
+Federated file sharing is not offered. The personal and admin panels of
+`federatedfilesharing` are unregistered, so no **Sharing** section appears in
+the personal settings, and startup sets the `files_sharing` server-to-server
+and lookup server flags to `no`. The app itself stays enabled: `files_sharing`
+loads its share provider class for every share type, and removing the app
+would break regular sharing. Sharing between accounts on this instance, the
+admin **Sharing** section and the ownership transfer form at
+`/settings/user/sharing` keep working.
+
+The **Availability** section is not registered in the personal settings, so no
+working-hours or absence form appears there. The CalDAV availability endpoint,
+the absence API and the user status automation stay in place; only the settings
+section is hidden.
+
+The admin **Assistant** and **Groupware** sections are not registered either.
+Their panels (AI providers, CalDAV invitations and reminders, example event and
+contact) are unregistered too, so the pages are not reachable. The underlying
+CalDAV and CardDAV services, event reminders and birthday calendars keep
+working; only the admin forms are gone.
+
 The **Результаты анализов** app is available to signed-in users from the
 Nextcloud app menu. Each person chooses a PDF folder in their own files;
 imports, extracted measurements, mappings, exclusions, and charts are stored
