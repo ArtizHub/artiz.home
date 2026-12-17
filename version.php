@@ -11,10 +11,10 @@ declare(strict_types=1);
 // between betas, final and RCs. This is _not_ the public version number. Reset minor/patch level
 // when updating major/minor version number.
 
-$OC_Version = [1, 0, 6, 0];
+$OC_Version = [1, 0, 7, 0];
 
 // The human-readable string
-$OC_VersionString = '1.0.6';
+$OC_VersionString = '1.0.7';
 
 // The upstream Nextcloud release this build is based on. Apps declare their
 // compatibility against Nextcloud, so app version checks use this value
