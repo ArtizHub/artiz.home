@@ -12,10 +12,10 @@
 	url = https://github.com/ArtizHub/artiz.admin-cockpit.git
 [submodule "apps/circles"]
 	path = apps/circles
-	url = https://github.com/nextcloud/circles.git
+	url = https://github.com/ArtizHub/artiz.circles.git
 [submodule "apps/groupfolders"]
 	path = apps/groupfolders
-	url = https://github.com/nextcloud/groupfolders.git
+	url = https://github.com/ArtizHub/artiz.groupfolders.git
 [submodule "apps/medi_cloud"]
 	path = apps/medi_cloud
 	url = https://github.com/ArtizHub/artiz.medi-cloud.git
