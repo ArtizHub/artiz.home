@@ -314,19 +314,47 @@ ARTIZ_HOME_IMAGE=ghcr.io/artizhub/artiz-home:1.1.0 ./artiz-home.sh upgrade
 ```
 
 To let the administration overview report available releases, point the update
-check at the registry instead of the update server in `config.php`:
+check at the registry instead of the update server. The entrypoint writes
+`updater.registry.image` on every start from `ARTIZ_HOME_REGISTRY_IMAGE`, which
+defaults to `ghcr.io/artizhub/artiz-home`:
 
-```php
-'updater.registry.image' => 'ghcr.io/artizhub/artiz-home',
+```sh
+ARTIZ_HOME_REGISTRY_IMAGE=ghcr.io/artizhub/artiz-home ./artiz-home.sh up
 ```
 
 The check reads the version tags of that image, picks the highest one and
 reports it when it is newer than the running version. Floating tags such as
-`latest` are ignored, so only real releases are offered. For a private image
-add `updater.registry.token`; for a self-hosted registry add
-`updater.registry.url` and, when the package page lives elsewhere,
-`updater.registry.web`. The result is cached for 30 minutes like the update
-server response, and `updatechecker => false` disables the check entirely.
+`latest` are ignored, so only real releases are offered. The release page link
+comes from `ARTIZ_HOME_REGISTRY_WEB`; when it is empty it is derived from the
+image. For a private image add `updater.registry.token` to `config.php`; for a
+self-hosted registry add `updater.registry.url`. The result is cached for 30
+minutes like the update server response, and `updatechecker => false` disables
+the check entirely.
+
+### Application submodules
+
+The app submodules `apps/photos`, `apps/admincockpit`, `apps/circles`,
+`apps/groupfolders` and `apps/medi_cloud` are pinned to release tags. A release
+tag `vX.Y.Z` must match `<version>` in `appinfo/info.xml` and declare an
+`<artizhome min-version="..." max-version="..."/>` range that covers the current
+version from `version.php`.
+
+```sh
+scripts/submodules.sh status
+scripts/submodules.sh check
+scripts/submodules.sh update medi_cloud 2.16.0
+```
+
+`status` prints the pinned commit, manifest version, compatibility range and
+newest known tag. `check` fails when the pinned commit is not exactly on a
+`vX.Y.Z` tag, the manifest version differs from the tag, or the range does not
+cover the current artiz.home version. `./artiz-home.sh doctor` runs the same
+check and adds an alert on failure.
+
+`update <app> [version]` fetches tags, checks out the requested release (or the
+newest `vX.Y.Z` tag) and stages the updated gitlink; commit the staged change in
+artiz.home. Tag the app repository before updating so the pinned commit and the
+release tag stay identical.
 
 ### Updating
 

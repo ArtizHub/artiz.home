@@ -716,6 +716,12 @@ case "$1" in
 		occ_report app:list --enabled | sed -n '1,25p'
 
 		echo
+		echo "== submodule releases =="
+		if ! "$ROOT/scripts/submodules.sh" check; then
+			add_alert "one or more app submodules are not pinned to a compatible release tag"
+		fi
+
+		echo
 		echo "== background jobs =="
 		occ_report background-job:list | sed -n '1,12p'
 		compose exec -T cron sh -c 'test -f /opt/artiz/config/.artiz-home-ready && echo "cron: ready marker present" || echo "cron: waiting for ready marker"' 2>/dev/null \
