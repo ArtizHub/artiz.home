@@ -145,6 +145,30 @@ runuser -u www-data -- php occ config:app:set core appstore_link_shown \
 	--type=boolean --value=false
 runuser -u www-data -- php occ config:system:set defaultapp --value=files
 
+# The administration overview reports releases from the container registry.
+# ARTIZ_HOME_REGISTRY_WEB overrides the release page link; when it is empty the
+# link is derived from the image reference.
+registry_image="${ARTIZ_HOME_REGISTRY_IMAGE:-ghcr.io/artizhub/artiz-home}"
+registry_web="${ARTIZ_HOME_REGISTRY_WEB:-}"
+if [ -z "$registry_web" ]; then
+	case "$registry_image" in
+		ghcr.io/*/*)
+			registry_owner="${registry_image#ghcr.io/}"
+			registry_owner="${registry_owner%%/*}"
+			registry_name="${registry_image##*/}"
+			registry_web="https://github.com/$registry_owner/pkgs/container/$registry_name"
+			;;
+	esac
+fi
+runuser -u www-data -- php occ config:system:set updater.registry.image \
+	--value="$registry_image"
+if [ -n "$registry_web" ]; then
+	runuser -u www-data -- php occ config:system:set updater.registry.web \
+		--value="$registry_web"
+else
+	runuser -u www-data -- php occ config:system:delete updater.registry.web >/dev/null 2>&1 || true
+fi
+
 # The interface defaults to Russian. Users keep the language selector in the
 # personal settings, so a saved choice still wins over these values.
 runuser -u www-data -- php occ config:system:set default_language --value=ru
@@ -182,10 +206,7 @@ if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'medi_cloud:'; 
 	runuser -u www-data -- php occ app:enable medi_cloud
 fi
 if ! runuser -u www-data -- php occ app:list --enabled | grep -q 'admincockpit:'; then
-	# The app declares compatibility only through Nextcloud 35; it is forced on
-	# this development checkout and is not covered by upstream support.
-	echo "WARNING: enabling admincockpit outside its declared Nextcloud version range." >&2
-	runuser -u www-data -- php occ app:enable admincockpit --force
+	runuser -u www-data -- php occ app:enable admincockpit
 fi
 # Self-registration is not part of this deployment. The app is not shipped in
 # the image; disabling it also keeps an existing instance from loading a
