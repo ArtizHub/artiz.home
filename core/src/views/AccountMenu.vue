@@ -13,7 +13,6 @@ import NcAvatar from '@nextcloud/vue/components/NcAvatar'
 import NcHeaderMenu from '@nextcloud/vue/components/NcHeaderMenu'
 import AccountMenuEntry from '../components/AccountMenu/AccountMenuEntry.vue'
 import AccountMenuProfileEntry from '../components/AccountMenu/AccountMenuProfileEntry.vue'
-import { getAllStatusOptions } from '../../../apps/user_status/src/services/statusOptionsService.js'
 
 interface ISettingsNavigationEntry {
 	/**
@@ -82,7 +81,13 @@ function loadInitialUserStatus(): { showUserStatus: boolean, userStatus: IPreloa
 	return { showUserStatus: true, userStatus: { status, icon, message } }
 }
 
-const statusLabels: Record<string, string> = Object.fromEntries(getAllStatusOptions().map(({ type, label }) => [type, label]))
+const statusLabels: Record<string, string> = {
+	online: t('core', 'Online'),
+	away: t('core', 'Away'),
+	busy: t('core', 'Busy'),
+	dnd: t('core', 'Do not disturb'),
+	invisible: t('core', 'Invisible'),
+}
 
 const currentUser = getCurrentUser()!
 const currentDisplayName = currentUser.displayName ?? currentUser.uid

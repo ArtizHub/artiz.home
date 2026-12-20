@@ -35,9 +35,6 @@ const modules = {
 		update: resolve(import.meta.dirname, 'core/src', 'update.ts'),
 		'viewer-init': resolve(import.meta.dirname, 'core/src', 'viewer-init.ts'),
 	},
-	dashboard: {
-		main: resolve(import.meta.dirname, 'apps/dashboard/src', 'main.js'),
-	},
 	dav: {
 		'settings-admin-caldav': resolve(import.meta.dirname, 'apps/dav/src', 'settings-admin.ts'),
 		'settings-admin-example-content': resolve(import.meta.dirname, 'apps/dav/src', 'settings-admin-example-content.ts'),
@@ -47,9 +44,6 @@ const modules = {
 		encryption: resolve(import.meta.dirname, 'apps/encryption/src', 'encryption.ts'),
 		settings_admin: resolve(import.meta.dirname, 'apps/encryption/src', 'settings-admin.ts'),
 		settings_personal: resolve(import.meta.dirname, 'apps/encryption/src', 'settings-personal.ts'),
-	},
-	federation: {
-		'settings-admin': resolve(import.meta.dirname, 'apps/federation/src', 'settings-admin.ts'),
 	},
 	federatedfilesharing: {
 		'init-files': resolve(import.meta.dirname, 'apps/federatedfilesharing/src', 'init-files.js'),
@@ -71,9 +65,6 @@ const modules = {
 		init: resolve(import.meta.dirname, 'apps/files_external/src', 'init-files.ts'),
 		init_settings: resolve(import.meta.dirname, 'apps/files_external/src', 'init-settings.ts'),
 		settings: resolve(import.meta.dirname, 'apps/files_external/src', 'settings-main.ts'),
-	},
-	files_reminders: {
-		init: resolve(import.meta.dirname, 'apps/files_reminders/src', 'files-init.ts'),
 	},
 	files_sharing: {
 		// Only the public share entry point is migrated to Vue 3 so far, the rest
@@ -101,13 +92,6 @@ const modules = {
 		// rather than through `apps/` so it resolves the Vue 3 dependencies.
 		'personal-security-authtokens': resolve(import.meta.dirname, '../..', 'apps/settings/src/authtokens', 'main.ts'),
 	},
-	sharebymail: {
-		'admin-settings': resolve(import.meta.dirname, 'apps/sharebymail/src', 'settings-admin.ts'),
-	},
-	systemtags: {
-		init: resolve(import.meta.dirname, 'apps/systemtags/src', 'init.ts'),
-		admin: resolve(import.meta.dirname, 'apps/systemtags/src', 'admin.ts'),
-	},
 	theming: {
 		'settings-personal': resolve(import.meta.dirname, 'apps/theming/src', 'settings-personal.ts'),
 		'settings-admin': resolve(import.meta.dirname, 'apps/theming/src', 'settings-admin.ts'),
@@ -125,12 +109,6 @@ const modules = {
 	user_ldap: {
 		renewPassword: resolve(import.meta.dirname, 'apps/user_ldap/src', 'renewPassword.ts'),
 		'settings-admin': resolve(import.meta.dirname, 'apps/user_ldap/src', 'settings-admin.ts'),
-	},
-	user_status: {
-		menu: resolve(import.meta.dirname, 'apps/user_status/src', 'menu.js'),
-	},
-	weather_status: {
-		'weather-status': resolve(import.meta.dirname, 'apps/weather_status/src', 'weather-status.js'),
 	},
 	workflowengine: {
 		workflowengine: resolve(import.meta.dirname, 'apps/workflowengine/src', 'workflowengine.ts'),
