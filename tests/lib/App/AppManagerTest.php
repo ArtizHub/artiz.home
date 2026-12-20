@@ -956,4 +956,17 @@ class AppManagerTest extends TestCase {
 			],
 		]));
 	}
+
+	public function testIsAppCompatibleChecksArtizHomeVersion(): void {
+		$this->serverVersion->method('getUpstreamVersion')->willReturn('36.0');
+		$appInfo = [
+			'dependencies' => [
+				'artizhome' => ['@attributes' => ['min-version' => '1.0', 'max-version' => '1.0']],
+			],
+		];
+
+		$this->assertTrue($this->manager->isAppCompatible('1.0.7.0', $appInfo));
+		$this->assertFalse($this->manager->isAppCompatible('1.1.0.0', $appInfo));
+		$this->assertTrue($this->manager->isAppCompatible('1.1.0.0', $appInfo, true));
+	}
 }

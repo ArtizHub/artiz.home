@@ -1226,10 +1226,16 @@ class AppManager implements IAppManager {
 
 	#[\Override]
 	public function isAppCompatible(string $serverVersion, array $appInfo, bool $ignoreMax = false): bool {
-		// Apps declare their compatibility against Nextcloud, while artizhome
-		// reports its own release number, so the upstream release is compared.
-		$serverVersion = $this->serverVersion->getUpstreamVersion() ?? $serverVersion;
-		return count($this->dependencyAnalyzer->analyzeServerVersion($serverVersion, $appInfo, $ignoreMax)) === 0;
+		// Built-in apps declare their compatibility against Nextcloud, while
+		// artizhome reports its own release number, so the upstream release is
+		// compared for the <nextcloud> dependency. Apps that declare an
+		// <artizhome> dependency are checked against the artizhome release.
+		$ocVersion = $this->serverVersion->getUpstreamVersion() ?? $serverVersion;
+		if ($this->dependencyAnalyzer->analyzeServerVersion($ocVersion, $appInfo, $ignoreMax) !== []) {
+			return false;
+		}
+
+		return $this->dependencyAnalyzer->analyzeArtizHomeVersion($serverVersion, $appInfo, $ignoreMax) === [];
 	}
 
 	#[\Override]

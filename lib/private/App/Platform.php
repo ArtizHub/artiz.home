@@ -47,6 +47,15 @@ class Platform {
 		return implode('.', $v);
 	}
 
+	/**
+	 * artizhome release version from version.php, compared against the
+	 * <artizhome> dependency in appinfo/info.xml.
+	 */
+	public function getArtizHomeVersion(): string {
+		$v = Server::get(ServerVersion::class)->getVersion();
+		return implode('.', $v);
+	}
+
 	public function getDatabase(): string {
 		$dbType = $this->config->getSystemValueString('dbtype', 'sqlite');
 		if ($dbType === 'sqlite3') {

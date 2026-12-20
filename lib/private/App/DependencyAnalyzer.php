@@ -46,10 +46,16 @@ class DependencyAnalyzer {
 			$this->analyzeLibraries($dependencies),
 			$this->analyzeOS($dependencies),
 			$this->analyzeServer($appInfo, $ignoreMax),
+			$this->analyzeArtizHome($appInfo, $ignoreMax),
 		);
 	}
 
 	public function isMarkedCompatible(array $appInfo): bool {
+		$artizHomeMaxVersion = $appInfo['dependencies']['artizhome']['@attributes']['max-version'] ?? null;
+		if ($artizHomeMaxVersion !== null) {
+			return !$this->compareBigger($this->platform->getArtizHomeVersion(), $artizHomeMaxVersion);
+		}
+
 		$maxVersion = $this->getMaxVersion($appInfo);
 		if ($maxVersion === null) {
 			return true;
@@ -292,6 +298,32 @@ class DependencyAnalyzer {
 	 */
 	private function analyzeServer(array $appInfo, bool $ignoreMax): array {
 		return $this->analyzeServerVersion($this->platform->getOcVersion(), $appInfo, $ignoreMax);
+	}
+
+	/**
+	 * @return list<string> of missing dependencies
+	 */
+	private function analyzeArtizHome(array $appInfo, bool $ignoreMax): array {
+		return $this->analyzeArtizHomeVersion($this->platform->getArtizHomeVersion(), $appInfo, $ignoreMax);
+	}
+
+	/**
+	 * Checks the <artizhome> dependency against the artizhome release.
+	 *
+	 * @return list<string> of missing dependencies
+	 */
+	public function analyzeArtizHomeVersion(string $artizHomeVersion, array $appInfo, bool $ignoreMax): array {
+		$missing = [];
+		$minVersion = $appInfo['dependencies']['artizhome']['@attributes']['min-version'] ?? null;
+		$maxVersion = $appInfo['dependencies']['artizhome']['@attributes']['max-version'] ?? null;
+
+		if ($minVersion !== null && $this->compareSmaller($artizHomeVersion, $minVersion)) {
+			$missing[] = $this->getL()->t('Server version %s or higher is required.', [$minVersion]);
+		}
+		if (!$ignoreMax && $maxVersion !== null && $this->compareBigger($artizHomeVersion, $maxVersion)) {
+			$missing[] = $this->getL()->t('Server version %s or lower is required.', [$maxVersion]);
+		}
+		return $missing;
 	}
 
 	/**

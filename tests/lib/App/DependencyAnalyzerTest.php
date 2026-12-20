@@ -55,6 +55,9 @@ class DependencyAnalyzerTest extends TestCase {
 		$this->platformMock->expects($this->any())
 			->method('getOcVersion')
 			->willReturn('8.0.2');
+		$this->platformMock->expects($this->any())
+			->method('getArtizHomeVersion')
+			->willReturn('1.0.7');
 
 		$this->analyser = new DependencyAnalyzer($this->platformMock);
 	}
@@ -758,5 +761,38 @@ class DependencyAnalyzerTest extends TestCase {
 	#[\PHPUnit\Framework\Attributes\DataProvider('appVersionsProvider')]
 	public function testServerVersion($ncVersion, $appInfo, $expectedResult): void {
 		$this->assertEquals($expectedResult, count($this->analyser->analyzeServerVersion($ncVersion, $appInfo, false)) === 0);
+	}
+
+	public static function artizHomeVersionProvider(): array {
+		return [
+			['1.0.7', ['min-version' => '1.0', 'max-version' => '1.0'], false, true],
+			['1.0.7', ['min-version' => '1.1', 'max-version' => '1.1'], false, false],
+			['1.0.7', ['min-version' => '0.9', 'max-version' => '1.0'], false, true],
+			['1.1.0', ['min-version' => '1.0', 'max-version' => '1.0'], false, false],
+			['1.1.0', ['min-version' => '1.0', 'max-version' => '1.0'], true, true],
+		];
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider('artizHomeVersionProvider')]
+	public function testArtizHomeVersion(string $artizHomeVersion, array $attributes, bool $ignoreMax, bool $expectedCompatible): void {
+		$appInfo = [
+			'dependencies' => [
+				'artizhome' => ['@attributes' => $attributes],
+			],
+		];
+		$missing = $this->analyser->analyzeArtizHomeVersion($artizHomeVersion, $appInfo, $ignoreMax);
+		$this->assertSame($expectedCompatible, $missing === []);
+	}
+
+	public function testAnalyzeArtizHomeDependency(): void {
+		$appInfo = [
+			'dependencies' => [
+				'artizhome' => ['@attributes' => ['min-version' => '1.0', 'max-version' => '1.0']],
+			],
+		];
+		$this->assertSame([], $this->analyser->analyze($appInfo));
+
+		$appInfo['dependencies']['artizhome']['@attributes']['min-version'] = '2.0';
+		$this->assertCount(1, $this->analyser->analyze($appInfo));
 	}
 }
