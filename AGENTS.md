@@ -60,7 +60,7 @@ Use [Conventional Commits](https://www.conventionalcommits.org) for all commit m
 Assisted-by: AGENT_NAME:MODEL_VERSION
 ```
 
-Common types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `perf`, `build`, `ci`.  
+Common types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `perf`, `build`, `ci`.
 The scope should match the affected component or app (e.g. `files_sharing`, `core`, `encryption`).
 
 In the `Assisted-by` trailer, `AGENT_NAME` is the tool or harness that produced the change (e.g. `ClaudeCode`, `Copilot`, `Cursor`, `omp`), not the model vendor. `MODEL_VERSION` is the exact model identifier. Do not copy the example values.
@@ -78,6 +78,80 @@ Assisted-by: ClaudeCode:claude-sonnet-4-6
 - In areas where unit testing is currently difficult, refactoring to enable testability is encouraged alongside the bug fix.
 - New features must be manually tested on a live Nextcloud instance by the human contributor before submission. Providing test steps for an agent to execute is not a substitute.
 - You can run tests with `NOCOVERAGE=0 ./autotest.sh <db> <path>` with db being either sqlite or pgsql
+
+### Releases
+
+A release is a `vX.Y.Z` git tag plus, for artiz.home, a container image tag with
+the same version. Semantic Versioning applies everywhere and the manifest
+version is the source of truth: `<version>` in `appinfo/info.xml` for Nextcloud
+apps and `version` in `pyproject.toml` for `artiz.lab`. Each repository keeps a
+`CHANGELOG.md` in Keep a Changelog format; the `Release version` CI job
+compares the manifest version with the tag on every tag push.
+
+Projects and where they live:
+
+- `artiz.home` (this repository) - the server and the release image.
+- App submodules under `apps/`: `photos`, `admincockpit`, `circles`,
+  `groupfolders` (upstream-based, pinned to artiz releases) and `medi_cloud`
+  (own repository). They are pinned to tags and declare an
+  `<artizhome min-version="..." max-version="..."/>` range.
+- Sibling checkouts next to this repository: `../artiz.mail-importer`
+  (Nextcloud app `mail_importer`) and `../artiz.lab` (Python Streamlit app and
+  HTTP worker). They are not submodules of artiz.home; `artiz.lab` is only
+  needed to build the parser image (`../artiz.lab/Dockerfile.worker`).
+- Archives of released sibling projects and `medi_cloud` go to
+  `../artiz.releases/<app>-<version>.tar.gz` (override with `--dist` or
+  `ARTIZ_RELEASE_DIR`).
+
+Releasing a sibling project or `medi_cloud` (`medi_cloud`, `mail_importer`,
+`artiz.lab`):
+
+1. Move the user-visible changes into the `[Unreleased]` section of the
+   project's `CHANGELOG.md` and run its tests and linters.
+2. Run `scripts/release.sh <app> <version>` (use `--dry-run` first). The script
+   bumps the manifest version, moves `[Unreleased]` into a dated section,
+   commits `chore(release): <version>`, creates the annotated tag `v<version>`
+   and writes the tarball. Dev files (tests, `node_modules`, `vendor`,
+   `data`, CI config, etc.) are excluded and the top-level directory of the
+   archive is the app id.
+3. Run it with `--push` (or push the commit and the tag manually) so the
+   `Release version` CI job can verify the tag.
+4. For `medi_cloud` the new commit is then pinned in artiz.home with
+   `scripts/submodules.sh update medi_cloud <version>`.
+
+Releasing an upstream-based app submodule (`photos`, `admincockpit`, `circles`,
+`groupfolders`): bump `<version>` in `appinfo/info.xml`, commit
+`chore(release): X.Y.Z`, create the annotated tag `vX.Y.Z`, push the branch and
+the tag, then pin the tag in artiz.home with
+`scripts/submodules.sh update <app> <version>`. `scripts/release.sh` does not
+handle these apps because their `CHANGELOG.md` has no `[Unreleased]` section.
+
+Releasing `artiz.home`:
+
+1. Pin every updated app submodule to its release tag with
+   `scripts/submodules.sh update <app> <version>` and stage the gitlink. The
+   script checks that the tag is a release: the manifest version matches the tag
+   and the `<artizhome>` range covers the current version.
+2. Set `$OC_VersionString` in `version.php` to the release version without the
+   `dev` suffix and bump `$OC_Version` (the fourth component is the internal
+   patch level). Add the new minor version to `$OC_VersionCanBeUpgradedFrom`
+   when releasing one.
+3. Run `scripts/submodules.sh check`; every app must report `OK`.
+4. Commit with `chore(release): X.Y.Z` and a body summarizing the user-visible
+   changes, create the annotated tag `vX.Y.Z` with the same summary and push
+   the branch together with the tag.
+5. Pushing the tag triggers the `Release image` workflow. It refuses to publish
+   when the tag and `version.php` disagree, builds `linux/amd64` and
+   `linux/arm64` into one manifest list and publishes
+   `ghcr.io/artizhub/artiz-home:X.Y.Z`, `:X.Y` and `:latest`. It needs the
+   `ARTIZ_SUBMODULES_TOKEN` secret with read access to the private submodules.
+   A published image tag is the only thing that makes a release public;
+   `develop` never reaches production on its own.
+
+Agents must not bump versions, create tags or push releases unless the
+contributor explicitly asks for it, and must never add the `Signed-off-by`
+trailer - the contributor certifies the DCO with `git commit -s` (see
+"Developer Certificate of Origin (DCO)" above).
 
 ### Developer Certificate of Origin (DCO)
 
