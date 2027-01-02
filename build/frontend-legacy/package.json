@@ -83,7 +83,7 @@
     "@nextcloud/babel-config": "^2.0.0",
     "@nextcloud/typings": "^1.10.0",
     "@nextcloud/webpack-vue-config": "^7.1.0",
-    "@pinia/testing": "^0.1.7",
+    "@pinia/testing": "^2.0.2",
     "@testing-library/jest-dom": "^7.0.1",
     "@vitejs/plugin-vue2": "^2.3.4",
     "@vitest/coverage-v8": "^5.0.5",
